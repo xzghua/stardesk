@@ -1,6 +1,7 @@
 /*
  * 凹槽几何：圆心距卡片两条边各 --c，半径 --R；--R > --c·√2 才能把卡片尖角整个挖掉。
  * 头像半径 = --R - --gap，与卡片之间留一圈 --gap 的空隙。
+ * 遮罩里的 SVG 按 R=42、c=28 预先算好（凹槽与卡片边缘交界处加了半径 10 的圆角），改这两个值时要一起改。
  */
 .nt-grid {
   --R: 42px;
@@ -30,25 +31,33 @@
 }
 .side-left .nt-card {
   --glow-x: 0%;
-  -webkit-mask: radial-gradient(circle var(--R) at var(--c) var(--c), transparent calc(var(--R) - 0.5px), #000 var(--R));
-  mask: radial-gradient(circle var(--R) at var(--c) var(--c), transparent calc(var(--R) - 0.5px), #000 var(--R));
+  /* 左上角：挖出圆形凹槽，凹槽和卡片边缘的交界处用小圆角过渡（120px 见方的 SVG），其余部分不遮 */
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg%3E%3Cpath d='M76.79 0H120V120H0V76.79A10 10 0 0 1 13.46 67.4A42 42 0 0 0 67.4 13.46A10 10 0 0 1 76.79 0Z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 120px 120px no-repeat, linear-gradient(#000 0 0) 120px 0 / calc(100% - 120px) 100% no-repeat, linear-gradient(#000 0 0) 0 120px / 100% calc(100% - 120px) no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg%3E%3Cpath d='M76.79 0H120V120H0V76.79A10 10 0 0 1 13.46 67.4A42 42 0 0 0 67.4 13.46A10 10 0 0 1 76.79 0Z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 120px 120px no-repeat, linear-gradient(#000 0 0) 120px 0 / calc(100% - 120px) 100% no-repeat, linear-gradient(#000 0 0) 0 120px / 100% calc(100% - 120px) no-repeat;
 }
 .side-right .nt-card {
   --glow-x: 100%;
-  -webkit-mask: radial-gradient(circle var(--R) at calc(100% - var(--c)) var(--c), transparent calc(var(--R) - 0.5px), #000 var(--R));
-  mask: radial-gradient(circle var(--R) at calc(100% - var(--c)) var(--c), transparent calc(var(--R) - 0.5px), #000 var(--R));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg transform='translate%28120 0%29 scale%28-1 1%29'%3E%3Cpath d='M76.79 0H120V120H0V76.79A10 10 0 0 1 13.46 67.4A42 42 0 0 0 67.4 13.46A10 10 0 0 1 76.79 0Z'/%3E%3C/g%3E%3C/svg%3E") 100% 0 / 120px 120px no-repeat, linear-gradient(#000 0 0) 0 0 / calc(100% - 120px) 100% no-repeat, linear-gradient(#000 0 0) 0 120px / 100% calc(100% - 120px) no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg transform='translate%28120 0%29 scale%28-1 1%29'%3E%3Cpath d='M76.79 0H120V120H0V76.79A10 10 0 0 1 13.46 67.4A42 42 0 0 0 67.4 13.46A10 10 0 0 1 76.79 0Z'/%3E%3C/g%3E%3C/svg%3E") 100% 0 / 120px 120px no-repeat, linear-gradient(#000 0 0) 0 0 / calc(100% - 120px) 100% no-repeat, linear-gradient(#000 0 0) 0 120px / 100% calc(100% - 120px) no-repeat;
 }
 
 /* 圆形头像嵌在凹槽中心 */
 .nt-avatar {
   position: absolute; top: calc(var(--c) - var(--av) / 2); width: var(--av); height: var(--av);
-  border-radius: 50%; object-fit: cover; background: var(--bgColor-muted);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fgColor-muted) 25%, transparent), 0 6px 16px rgba(15, 23, 42, 0.18);
-  transition: transform .25s;
+  border-radius: 50%; object-fit: cover; background: var(--bgColor-default);
+  /* 细边 + 柔和投影，和卡片的描边一个量级，不再显得突兀 */
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fgColor-muted) 14%, transparent), 0 4px 12px color-mix(in srgb, var(--gsn-accent) 14%, rgba(15, 23, 42, 0.08));
+  transition: box-shadow .3s;
 }
 .side-left .nt-avatar { left: calc(var(--c) - var(--av) / 2); }
 .side-right .nt-avatar { right: calc(var(--c) - var(--av) / 2); }
-.nt-wrap:hover .nt-avatar { transform: rotate(-8deg) scale(1.05); }
+/* 鼠标放到卡片上：头像慢慢转起来 */
+.nt-wrap:hover .nt-avatar {
+  animation: nt-spin 3.2s linear infinite;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--gsn-accent) 55%, transparent), 0 6px 16px color-mix(in srgb, var(--gsn-accent) 22%, transparent);
+}
+@keyframes nt-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .nt-wrap:hover .nt-avatar { animation: none; } }
 
 .nt-head { display: flex; align-items: flex-start; gap: 10px; min-height: 46px; }
 .side-left .nt-head { padding-left: calc(var(--c) + var(--R) - 4px); }

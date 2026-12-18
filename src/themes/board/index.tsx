@@ -30,7 +30,7 @@ function Board() {
   return (
     <div class="bd-app">
       <header class="topbar glass">
-        <Brand title="收藏看板" />
+        <Brand />
         <Stats />
         <div class="right">
           <ActionButtons labels={false} />

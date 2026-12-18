@@ -23,12 +23,15 @@ import { Select } from '@/ui/Select';
 import { useDashboard } from './context';
 import { LayoutThumb } from './thumbs';
 
-export function Brand({ title }: { title?: string }) {
+/** 左上角：图标 + 项目名，旁边是 Star / Fork 切换。title 仅为兼容旧主题保留，不再显示 */
+export function Brand(_props: { title?: string }) {
   const { kind } = useDashboard();
   return (
     <div class="brand">
-      <span class="logo">{kind === 'forks' ? '⑂' : '★'}</span>
-      {title ?? (kind === 'forks' ? '我的 Fork' : '我的 Star 收藏')}
+      <span class="logo" title={kind === 'forks' ? '我的 Fork' : '我的 Star 收藏'}>
+        {kind === 'forks' ? '⑂' : '★'}
+      </span>
+      StarDesk
       <KindSwitch />
     </div>
   );

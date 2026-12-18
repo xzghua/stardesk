@@ -34,7 +34,7 @@ function Inbox() {
   return (
     <div class="ib-app">
       <header class="ib-top">
-        <Brand title="收件箱" />
+        <Brand />
         <SearchBox />
         <FilterBar show={['platform', 'sort', 'status']} />
         <div class="ib-actions">

@@ -30,7 +30,7 @@ function Timeline() {
   return (
     <div class="tl-app">
       <header class="topbar glass">
-        <Brand title="时光轴" />
+        <Brand />
         <Stats />
         <div class="right">
           <ActionButtons labels={false} />

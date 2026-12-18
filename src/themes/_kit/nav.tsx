@@ -38,7 +38,6 @@ export function SavedViews() {
           ＋ 保存当前
         </span>
       </h4>
-      {!savedViews.length && <div class="muted small side-hint">把常用的筛选（比如「在用的 Go 项目」）存下来</div>}
       {savedViews.map((v) => (
         <div key={v.id} class="nav" onClick={() => setFilter({ ...v.filter })}>
           <span class="nav-icon">✨</span>

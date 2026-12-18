@@ -25,7 +25,7 @@ function Gallery() {
   return (
     <div class="gl-app">
       <header class="gl-head">
-        <Brand title="收藏画廊" />
+        <Brand />
         <SearchBox placeholder="搜索…" />
         <div class="gl-actions">
           <ActionButtons labels={false} />
