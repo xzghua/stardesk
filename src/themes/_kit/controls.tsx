@@ -8,12 +8,9 @@ import { UNCATEGORIZED as UNCATEGORIZED_LABEL } from '@/core/model';
 import { ACCENTS } from '@/ui/accents';
 import type { Mode } from '@/ui/appearance';
 import {
-  IconChevron,
-  IconDownload,
-  IconExport,
   IconFilter,
-  IconKeyboard,
   IconMonitor,
+  IconPin,
   IconMoon,
   IconSearch,
   IconSettings,
@@ -46,7 +43,8 @@ export const VIEW_META: [View, string, string][] = [
 
 /** 顶部统计胶囊，点击切换到对应视图 */
 export function Stats() {
-  const { facets, setFilter } = useDashboard();
+  const { facets, setFilter, prefs } = useDashboard();
+  if (!prefs.showStats) return null;
   const v = facets.views;
   const go = (view: View) => setFilter({ view, category: '', tag: '', language: '' });
   return (
@@ -78,51 +76,104 @@ export function Stats() {
   );
 }
 
+/** @deprecated 同步状态已并入 ActionButtons，保留导出以兼容第三方主题 */
 export function SyncState() {
-  const { sync } = useDashboard();
-  return <span class={`sync-state${sync.error ? ' err' : ''}`}>{sync.text}</span>;
+  return null;
 }
 
-/** 同步 / 导入 / 导出 / 设置 / 快捷键 */
+/** 顶栏右侧：更新提醒 + 同步状态（点击立即同步）+ 设置。导入、导出、快捷键说明都在设置页 */
 export function ActionButtons({ labels = true }: { labels?: boolean }) {
-  const { sync, actions } = useDashboard();
-  const [menu, setMenu] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useClickOutside(ref, () => setMenu(false), menu);
+  const { sync } = useDashboard();
   return (
     <>
-      <button class={`btn${labels ? '' : ' icon-only'}`} onClick={sync.run} disabled={!sync.configured} title="同步：拉取 AI 整理的结果并推送本地修改">
+      <UpdateNotice />
+      <button
+        class={`btn sync-btn${sync.error ? ' err' : ''}${labels ? '' : ' icon-only'}`}
+        onClick={sync.run}
+        disabled={!sync.configured}
+        title={`${sync.text}（点击立即同步）`}
+      >
         <IconSync size={14} />
-        {labels && '同步'}
+        {labels && <span class="sync-text">{sync.text}</span>}
       </button>
-      <button class={`btn${labels ? '' : ' icon-only'}`} onClick={actions.importStars} title="导入历史 Star">
-        <IconDownload size={14} />
-        {labels && '导入历史 Star'}
-      </button>
-      <div class="menu" ref={ref}>
-        <button class={`btn${labels ? '' : ' icon-only'}`} onClick={() => setMenu((m) => !m)} title="导出">
-          <IconExport size={14} />
-          {labels && (
-            <>
-              导出
-              <IconChevron size={12} />
-            </>
-          )}
-        </button>
-        {menu && (
-          <div class="menu-pop">
-            <button onClick={() => (setMenu(false), actions.exportAs('md'))}>📝 Markdown（按分类整理）</button>
-            <button onClick={() => (setMenu(false), actions.exportAs('json'))}>🗂 JSON（完整备份）</button>
-          </div>
-        )}
-      </div>
-      <a class="btn icon-only" href="/options.html" title="设置">
+      <a class="btn icon-only" href="/options.html" title="设置：同步、导入导出、界面偏好、AI 整理">
         <IconSettings size={15} />
       </a>
-      <button class="btn icon-only" onClick={actions.showHelp} title="快捷键 (?)">
-        <IconKeyboard size={15} />
-      </button>
     </>
+  );
+}
+
+/** 小提示胶囊：插件有新版本 / 代码更新了但插件还没重新加载。点开看说明 */
+export function UpdateNotice() {
+  const { notice } = useDashboard();
+  const [open, setOpen] = useState<'ext' | 'stale' | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  useClickOutside(ref, () => setOpen(null), !!open);
+  if (!notice.ext && !notice.stale) return null;
+  return (
+    <div class="menu" ref={ref}>
+      {notice.ext ? (
+        <button class="notice-pill new" onClick={() => setOpen(open ? null : 'ext')} title="StarDesk 有新版本">
+          ✨ 新版本 v{notice.ext.latest}
+        </button>
+      ) : (
+        <button class="notice-pill stale" onClick={() => setOpen(open ? null : 'stale')} title="插件需要重新加载">
+          ⟳ 需要重新加载
+        </button>
+      )}
+      {open === 'ext' && notice.ext && (
+        <div class="menu-pop notice-pop">
+          <b>StarDesk v{notice.ext.latest} 已发布</b>
+          {notice.ext.notes && <pre class="notice-notes">{notice.ext.notes.replace(/[#*`]/g, '').trim().slice(0, 600)}</pre>}
+          <ol class="notice-steps">
+            <li>在项目目录执行 <code>git pull &amp;&amp; pnpm install &amp;&amp; pnpm build</code>（或下载 Release 里的 zip 解压覆盖）</li>
+            <li>
+              打开 <code>chrome://extensions</code>，在 StarDesk 上点刷新 ⟳
+            </li>
+            <li>刷新已打开的 GitHub 页面</li>
+          </ol>
+          <div class="row">
+            <a class="btn primary" href={notice.ext.url} target="_blank" rel="noopener noreferrer">
+              查看发布说明 ↗
+            </a>
+            <button class="btn ghost" onClick={() => (notice.dismiss('ext'), setOpen(null))}>
+              这个版本不再提醒
+            </button>
+          </div>
+        </div>
+      )}
+      {open === 'stale' && (
+        <div class="menu-pop notice-pop">
+          <b>插件需要重新加载</b>
+          <p class="muted small">
+            管理页已经是最新代码，但 GitHub 页面上的弹窗、卡片、stars 页面和后台同步还在运行旧版本（Chrome 只在重新加载插件时更新它们）。
+          </p>
+          <ol class="notice-steps">
+            <li>
+              打开 <code>chrome://extensions</code>，在 StarDesk 上点刷新 ⟳
+            </li>
+            <li>刷新已打开的 GitHub 页面</li>
+          </ol>
+          <button class="btn ghost" onClick={() => (notice.dismiss('stale'), setOpen(null))}>
+            知道了
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 搜索与筛选栏「吸顶」开关（同设置页里的选项） */
+export function StickyToggle() {
+  const { prefs, setPrefs } = useDashboard();
+  return (
+    <button
+      class={`btn icon-only pin${prefs.stickyToolbar ? ' on' : ''}`}
+      title={prefs.stickyToolbar ? '筛选栏已吸顶，点击取消' : '让筛选栏在滚动时吸顶'}
+      onClick={() => setPrefs({ stickyToolbar: !prefs.stickyToolbar })}
+    >
+      <IconPin size={14} />
+    </button>
   );
 }
 

@@ -203,3 +203,24 @@
   border: 1px solid var(--borderColor-default); background: var(--bgColor-default); color: var(--fgColor-muted);
 }
 .ap-mode.on { border-color: var(--gsn-accent); color: var(--gsn-accent-fg); box-shadow: 0 0 0 2px var(--gsn-accent-soft); font-weight: 600; }
+
+/* ───────── 偏好：吸顶 / 侧栏 / 简介 ───────── */
+.sticky-toolbar .toolbar, .sticky-toolbar .sp-filters, .sticky-toolbar .tl-app .toolbar { position: sticky; top: 10px; }
+.sticky-toolbar .toolbar { background: color-mix(in srgb, var(--bgColor-default) 88%, transparent); }
+.sticky-toolbar .sp-filters { z-index: 25; padding: 8px 0; background: linear-gradient(var(--bgColor-default) 80%, transparent); }
+.no-sticky-side .side, .no-sticky-side .tl-index { position: static; max-height: none; }
+.hide-desc .tc-desc, .hide-desc .ti-desc, .hide-desc .sp-desc, .hide-desc .nt-desc { display: none; }
+.btn.pin.on { color: var(--gsn-accent-fg); border-color: var(--gsn-accent-border); background: var(--gsn-accent-soft); }
+
+/* ───────── 同步状态 / 更新提醒 ───────── */
+.sync-btn .sync-text { max-width: 180px; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: var(--fgColor-muted); }
+.sync-btn.err .sync-text, .sync-btn.err { color: var(--fgColor-danger); }
+.notice-pill { height: 32px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; border: 1px solid transparent; animation: notice-in .3s ease-out; }
+.notice-pill.new { background: var(--gsn-grad); color: var(--gsn-on-accent); box-shadow: 0 4px 14px color-mix(in srgb, var(--gsn-accent) 30%, transparent); }
+.notice-pill.stale { background: color-mix(in srgb, var(--fgColor-attention) 14%, transparent); color: var(--fgColor-attention); border-color: color-mix(in srgb, var(--fgColor-attention) 35%, transparent); }
+@keyframes notice-in { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+.notice-pop { right: 0; left: auto; width: 360px; padding: 14px 16px; font-size: 13px; white-space: normal; }
+.notice-pop b { display: block; margin-bottom: 6px; font-size: 14px; }
+.notice-notes { white-space: pre-wrap; font: 12px/1.5 inherit; color: var(--fgColor-muted); background: var(--bgColor-muted); padding: 8px 10px; border-radius: 8px; max-height: 160px; overflow: auto; margin: 6px 0; }
+.notice-steps { padding-left: 18px; margin: 8px 0 12px; display: flex; flex-direction: column; gap: 4px; }
+.notice-pop .row { gap: 8px; }

@@ -24,9 +24,11 @@ import {
   type StoreRef,
 } from './remote-store';
 import { getSettings, getToken } from './settings';
+import { PROJECT, compareVersions, type ExtUpdate } from './project';
 
 export const SYNC_ALARM = 'gsn-sync';
 export const LIVE_ALARM = 'gsn-live';
+export const UPDATE_ALARM = 'gsn-update';
 const MAX_BACKOFF_MIN = 60;
 
 const outboxKey = (fullName: string) => `repo:${recordKey(fullName)}`;
@@ -378,4 +380,33 @@ export function errMsg(e: unknown): string {
 export async function ensureAlarms(): Promise<void> {
   if (!(await browser.alarms.get(SYNC_ALARM))) await browser.alarms.create(SYNC_ALARM, { periodInMinutes: 5 });
   if (!(await browser.alarms.get(LIVE_ALARM))) await browser.alarms.create(LIVE_ALARM, { delayInMinutes: 1, periodInMinutes: 60 });
+  if (!(await browser.alarms.get(UPDATE_ALARM))) await browser.alarms.create(UPDATE_ALARM, { delayInMinutes: 2, periodInMinutes: 12 * 60 });
+}
+
+/**
+ * 检查插件新版本：读取项目仓库的最新 Release，比当前版本新就记下来（管理页、设置页显示提示）。
+ * 仓库还没发布或网络失败时静默忽略。
+ */
+export async function checkExtUpdate(): Promise<ExtUpdate | null> {
+  const current = browser.runtime.getManifest().version;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${PROJECT.repo}/releases/latest`, {
+      headers: { Accept: 'application/vnd.github+json' },
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      await kvSet('extUpdate', null);
+      return null;
+    }
+    const r = (await res.json()) as { tag_name: string; html_url: string; body?: string; published_at?: string };
+    const info: ExtUpdate | null =
+      compareVersions(r.tag_name, current) > 0
+        ? { latest: r.tag_name.replace(/^v/i, ''), url: r.html_url, notes: (r.body ?? '').slice(0, 2000), publishedAt: r.published_at ?? null, checkedAt: new Date().toISOString() }
+        : null;
+    await kvSet('extUpdate', info);
+    await kvSet('extUpdateCheckedAt', new Date().toISOString());
+    return info;
+  } catch {
+    return null;
+  }
 }

@@ -7,7 +7,7 @@
 **Your GitHub Stars, remembered — never forget why you starred a repo again**
 
 Jot down a line the moment you star a repo, and see your note right on the repo page next time.<br/>
-Nested categories, tags, release alerts and 7 full-page layouts. Your data lives in **your own private GitHub repo**.
+Nested categories, tags, release alerts and 8 full-page layouts. Your data lives in **your own private GitHub repo**.
 
 [![version](https://img.shields.io/badge/version-0.3.0-7c3aed)](https://github.com/xzghua/stardesk/releases)
 [![license](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
@@ -56,7 +56,7 @@ You star hundreds of repos. A few weeks later: *what was this for, and why did I
 - ⌨ **Keyboard first**: `/` search · `j` `k` move · `o` open · `e` edit · `s` star · `v` switch layout
 - 🔍 Type `gs` + space in the address bar to search your stars
 
-### 🎨 7 full-page layouts × 7 color palettes × light/dark
+### 🎨 8 full-page layouts × 7 color palettes × light/dark
 
 <table>
 <tr>
@@ -69,7 +69,7 @@ You star hundreds of repos. A few weeks later: *what was this for, and why did I
 </tr>
 </table>
 
-Plus 🔦 **Spotlight** (search-first), 🗂 **Board** (columns per category) and 🕰 **Timeline** (by star month). Each layout is a folder under [`src/themes`](src/themes/README.md) — add your own!
+Plus 🔘 **Notch** (a round avatar set into a concave card corner), 🔦 **Spotlight** (search-first), 🗂 **Board** (columns per category) and 🕰 **Timeline** (by star month). Each layout is a folder under [`src/themes`](src/themes/README.md) — add your own!
 
 ### 🤖 Let AI organize your stars — no token required
 

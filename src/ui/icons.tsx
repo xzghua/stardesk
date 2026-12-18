@@ -105,3 +105,10 @@ export const IconExternal = make(
   </>,
 );
 export const IconClose = make(<path d="M18 6 6 18M6 6l12 12" />);
+export const IconPin = make(
+  <>
+    <path d="M12 17v5" />
+    <path d="M9 10.8V5h6v5.8l2.5 3.2h-11z" />
+    <path d="M8 3h8" />
+  </>,
+);

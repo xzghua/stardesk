@@ -15,7 +15,9 @@ import { getSettings } from '@/core/settings';
 import { errMsg, importStars, type ImportProgress, type SyncResult } from '@/core/sync';
 import { DashCtx, type DashboardCtx, type DetailTab, type SavedView } from '@/themes/_kit/context';
 import { THEMES, findTheme } from '@/themes/registry';
+import type { ExtUpdate } from '@/core/project';
 import { useAccent, useMode } from '@/ui/appearance';
+import { usePrefs } from '@/ui/prefs';
 import '@/ui/pages.css';
 import { widgetCss } from '@/ui/widget-css';
 import { Drawer } from './Drawer';
@@ -73,6 +75,12 @@ function App() {
   const [help, setHelp] = useState(false);
   const [syncMsg, setSyncMsg] = useState('');
   const [staleExt, setStaleExt] = useState(false);
+  const [prefs, setPrefs] = usePrefs();
+  const extUpdate = useLive(async () => (await db.kv.get('extUpdate'))?.v as ExtUpdate | null | undefined, null as ExtUpdate | null | undefined);
+  const [dismissed, setDismissed] = useState(() => ({
+    ext: localStorage.getItem('gsn-dismiss-update') ?? '',
+    stale: localStorage.getItem('gsn-dismiss-stale') ?? '',
+  }));
   const searchRef = useRef<HTMLInputElement | null>(null);
 
   const setFilter = (patch: Partial<Filter>) => {
@@ -86,6 +94,8 @@ function App() {
     void send<string>({ type: 'VERSION' })
       .then((v) => setStaleExt(v !== __BUILD_ID__))
       .catch(() => setStaleExt(true));
+    // 打开管理页时顺便检查一次新版本（后台也会每 12 小时检查）
+    void send({ type: 'CHECK_UPDATE' }).catch(() => {});
     void browser.storage.local.get('savedViews').then((o) => setSaved((o.savedViews as SavedView[]) ?? []));
     // 把当前配色同步到扩展存储，让 GitHub 页面上的组件也用同一套
     void browser.storage.local.set({ accent });
@@ -201,6 +211,17 @@ function App() {
     actions: { importStars: () => void runImport(), exportAs, showHelp: () => setHelp(true) },
     appearance: { mode, setMode, accent, setAccent, layout: theme.meta.id, setLayout: chooseLayout, layouts: THEMES.map((t) => t.meta) },
     searchRef,
+    prefs,
+    setPrefs,
+    notice: {
+      ext: extUpdate && extUpdate.latest !== dismissed.ext ? extUpdate : null,
+      stale: staleExt && dismissed.stale !== __BUILD_ID__,
+      dismiss: (kind) => {
+        const v = kind === 'ext' ? (extUpdate?.latest ?? '') : __BUILD_ID__;
+        localStorage.setItem(kind === 'ext' ? 'gsn-dismiss-update' : 'gsn-dismiss-stale', v);
+        setDismissed((d) => ({ ...d, [kind]: v }));
+      },
+    },
   };
 
   // ───── 快捷键 ─────
@@ -272,16 +293,11 @@ function App() {
   const Page = theme.Component;
   return (
     <DashCtx.Provider value={ctx}>
-      <div class="gsn-root" data-theme={resolvedMode} data-layout={theme.meta.id}>
-        {staleExt && (
-          <div class="stale-banner">
-            ⚠️ 插件已更新，但还没有重新加载：GitHub 页面上的弹窗、卡片和 stars 页面还是旧版本。请打开 <code>chrome://extensions</code>，在「GitHub Star
-            笔记」上点刷新 ⟳，然后刷新 GitHub 页面。
-            <button class="btn" onClick={() => setStaleExt(false)}>
-              知道了
-            </button>
-          </div>
-        )}
+      <div
+        class={`gsn-root${prefs.stickyToolbar ? ' sticky-toolbar' : ''}${prefs.stickySidebar ? '' : ' no-sticky-side'}${prefs.showDescription ? '' : ' hide-desc'}`}
+        data-theme={resolvedMode}
+        data-layout={theme.meta.id}
+      >
         <Page />
 
         {ctx.detail && theme.detail !== 'inline' && <Drawer row={ctx.detail.row} />}

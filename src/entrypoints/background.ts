@@ -9,7 +9,7 @@ import { fetchRepoMeta } from '@/core/repo-meta';
 import { getToken } from '@/core/settings';
 import { buildStarsOverview, toStarRow, type StarRowData } from '@/core/stars-overview';
 import { buildRows } from '@/core/filters';
-import { LIVE_ALARM, SYNC_ALARM, enqueueRecord, ensureAlarms, errMsg, recordRename, refreshLive, sync } from '@/core/sync';
+import { LIVE_ALARM, SYNC_ALARM, UPDATE_ALARM, checkExtUpdate, enqueueRecord, ensureAlarms, errMsg, recordRename, refreshLive, sync } from '@/core/sync';
 
 interface PendingFork {
   source: string;
@@ -46,6 +46,7 @@ export default defineBackground(() => {
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === SYNC_ALARM) void sync();
     if (alarm.name === LIVE_ALARM) void refreshLive();
+    if (alarm.name === UPDATE_ALARM) void checkExtUpdate();
   });
   browser.runtime.onStartup.addListener(() => void sync());
   void ensureAlarms();
@@ -101,6 +102,8 @@ async function handle(msg: Request, tabId: number | undefined): Promise<unknown>
       return sync();
     case 'VERSION':
       return __BUILD_ID__;
+    case 'CHECK_UPDATE':
+      return checkExtUpdate();
     case 'REFRESH_LIVE':
       return refreshLive(60);
     case 'SET_STAR': {

@@ -2,7 +2,9 @@ import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
 import type { Facets, Filter, Row } from '@/core/filters';
 import type { Taxonomy } from '@/core/messages';
+import type { ExtUpdate } from '@/core/project';
 import type { Mode } from '@/ui/appearance';
+import type { Prefs } from '@/ui/prefs';
 import type { ThemeMeta } from '../types';
 
 export type DetailTab = 'readme' | 'note';
@@ -56,6 +58,11 @@ export interface DashboardCtx {
     layouts: ThemeMeta[];
   };
   searchRef: { current: HTMLInputElement | null };
+  /** 界面偏好（设置页里改） */
+  prefs: Prefs;
+  setPrefs: (patch: Partial<Prefs>) => void;
+  /** 提醒：插件有新版本 / 改了代码但插件还没重新加载 */
+  notice: { ext: ExtUpdate | null; stale: boolean; dismiss: (kind: 'ext' | 'stale') => void };
 }
 
 export const DashCtx = createContext<DashboardCtx | null>(null);

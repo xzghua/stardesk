@@ -13,7 +13,12 @@ import { send } from '@/core/messages';
 import { DEFAULT_STORE_REPO, type Settings } from '@/core/model';
 import { getSettings, saveSettings } from '@/core/settings';
 import { errMsg, importFromRemote, type SyncResult } from '@/core/sync';
+import { allRecords } from '@/core/db';
+import { buildExportJson } from '@/core/export';
+import { PROJECT, type ExtUpdate } from '@/core/project';
+import { buildReadme } from '@/core/readme';
 import { useMode } from '@/ui/appearance';
+import { usePrefs, type Prefs } from '@/ui/prefs';
 import '@/ui/pages.css';
 import { widgetCss } from '@/ui/widget-css';
 import { testConnection, newRepoUrl, newTokenUrl, type Check } from './connection';
@@ -448,20 +453,175 @@ function SettingsView({ settings, onRerun, onChange }: { settings: Settings | nu
         </p>
       </section>
 
-      <section class="st-card glass-panel">
-        <h3>🎨 外观</h3>
-        <p class="muted small">
-          排版主题、配色、明暗是日常操作，在「我的收藏」右上角的 <b>外观</b> 里切换（快捷键 <kbd>v</kbd> 轮换排版）。
-        </p>
-        <a class="btn" href="/dashboard.html">
-          去「我的收藏」
-        </a>
-      </section>
+      <PrefsSection />
+      <ExportSection />
+      <ShortcutsSection />
+      <AboutSection />
 
       <p class="muted small st-foot">
         StarDesk v{browser.runtime.getManifest().version} · 构建 {__BUILD_ID__} · 数据只存在本机和你的私密仓库
       </p>
     </div>
+  );
+}
+
+// ───────────────────────── 界面偏好 / 导出 / 快捷键 / 关于 ─────────────────────────
+
+function Toggle({ k, label, hint }: { k: keyof Prefs; label: string; hint?: string }) {
+  const [prefs, setPrefs] = usePrefs();
+  const on = prefs[k] === true;
+  return (
+    <label class="pref">
+      <span class="pref-text">
+        <b>{label}</b>
+        {hint && <span class="muted small">{hint}</span>}
+      </span>
+      <button type="button" role="switch" aria-checked={on} class={`switch${on ? ' on' : ''}`} onClick={() => setPrefs({ [k]: !on } as Partial<Prefs>)}>
+        <span />
+      </button>
+    </label>
+  );
+}
+
+function PrefsSection() {
+  const [prefs, setPrefs] = usePrefs();
+  return (
+    <section class="st-card glass-panel">
+      <h3>🧭 界面偏好</h3>
+      <p class="muted small">对所有排版主题生效，修改后「我的收藏」页面立即更新。排版主题、配色、明暗在「我的收藏」右上角的「外观」里切换。</p>
+      <div class="prefs">
+        <Toggle k="stickyToolbar" label="搜索与筛选栏吸顶" hint="项目多、往下翻的时候，筛选栏固定在顶部（筛选栏右侧的 📌 也能切换）" />
+        <Toggle k="stickySidebar" label="侧栏跟随滚动" hint="分类树等侧栏固定在视口内" />
+        <Toggle k="showStats" label="顶栏显示统计" hint="待补充、新版本、一年未更新等数量" />
+        <Toggle k="showDescription" label="卡片显示仓库简介" hint="关闭后卡片只显示你自己的笔记，更清爽" />
+        <label class="pref">
+          <span class="pref-text">
+            <b>凹角主题：头像位置</b>
+            <span class="muted small">卡片哪个角凹进去放头像</span>
+          </span>
+          <span class="seg-tabs">
+            <button class={prefs.notchSide === 'left' ? 'on' : ''} onClick={() => setPrefs({ notchSide: 'left' })}>
+              左上
+            </button>
+            <button class={prefs.notchSide === 'right' ? 'on' : ''} onClick={() => setPrefs({ notchSide: 'right' })}>
+              右上
+            </button>
+          </span>
+        </label>
+      </div>
+    </section>
+  );
+}
+
+function download(name: string, text: string, type: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function ExportSection() {
+  const exportAs = async (kind: 'md' | 'json') => {
+    const records = await allRecords();
+    const now = new Date().toISOString();
+    const day = now.slice(0, 10);
+    if (kind === 'md') download(`stardesk-${day}.md`, buildReadme(records, now), 'text/markdown');
+    else download(`stardesk-${day}.json`, buildExportJson(records, now), 'application/json');
+  };
+  return (
+    <section class="st-card glass-panel">
+      <h3>⬇ 导出</h3>
+      <p class="muted small">私密仓库本身就是一份完整备份；这里可以再导出一份文件。</p>
+      <div class="row">
+        <button class="btn" onClick={() => void exportAs('md')}>
+          📝 Markdown（按分类整理）
+        </button>
+        <button class="btn" onClick={() => void exportAs('json')}>
+          🗂 JSON（完整备份）
+        </button>
+      </div>
+    </section>
+  );
+}
+
+const KEYS: [string, string][] = [
+  ['/', '搜索'],
+  ['j / k', '上下选择'],
+  ['o / Enter', '打开详情'],
+  ['e', '编辑笔记'],
+  ['s', 'Star / 取消 Star（取消前会确认）'],
+  ['g', '在 GitHub 打开'],
+  ['v', '切换排版主题'],
+  ['Esc', '关闭'],
+  ['gs + 空格', '在浏览器地址栏直接搜索收藏'],
+];
+
+function ShortcutsSection() {
+  return (
+    <section class="st-card glass-panel">
+      <h3>⌨ 快捷键</h3>
+      <div class="keys-grid">
+        {KEYS.map(([k, d]) => (
+          <div key={k} class="key-row">
+            <kbd>{k}</kbd>
+            <span>{d}</span>
+          </div>
+        ))}
+      </div>
+      <p class="muted small">在「我的收藏」页面按 <kbd>?</kbd> 也能随时查看。</p>
+    </section>
+  );
+}
+
+function AboutSection() {
+  const current = browser.runtime.getManifest().version;
+  const update = useLive(async () => (await db.kv.get('extUpdate'))?.v as ExtUpdate | null | undefined, null as ExtUpdate | null | undefined);
+  const checkedAt = useLive(async () => (await db.kv.get('extUpdateCheckedAt'))?.v as string | undefined, undefined as string | undefined);
+  const [checking, setChecking] = useState(false);
+  const check = async () => {
+    setChecking(true);
+    await send({ type: 'CHECK_UPDATE' }).catch(() => {});
+    setChecking(false);
+  };
+  return (
+    <section class="st-card glass-panel">
+      <h3>✨ 关于与更新</h3>
+      <div class="kv">
+        <span>当前版本</span>
+        <span>
+          v{current} <span class="muted small">（构建 {__BUILD_ID__}）</span>
+        </span>
+        <span>最新版本</span>
+        <span>
+          {update ? (
+            <>
+              <b class="ok">v{update.latest} 可更新</b>{' '}
+              <a href={update.url} target="_blank" rel="noopener noreferrer">
+                发布说明 ↗
+              </a>
+            </>
+          ) : (
+            <span class="muted">已是最新{checkedAt ? `（检查于 ${new Date(checkedAt).toLocaleString()}）` : ''}</span>
+          )}
+        </span>
+        <span>项目主页</span>
+        <a href={PROJECT.homepage} target="_blank" rel="noopener noreferrer">
+          {PROJECT.repo} ↗
+        </a>
+      </div>
+      {update && (
+        <ol class="wz-list numbered small">
+          <li>
+            在项目目录执行 <code>git pull &amp;&amp; pnpm install &amp;&amp; pnpm build</code>（或下载 Release 里的 zip 解压覆盖）
+          </li>
+          <li>
+            打开 <code>chrome://extensions</code>，在 StarDesk 上点刷新 ⟳，再刷新 GitHub 页面
+          </li>
+        </ol>
+      )}
+      <button class="btn" disabled={checking} onClick={() => void check()}>
+        {checking ? '检查中…' : '检查更新'}
+      </button>
+    </section>
   );
 }
 

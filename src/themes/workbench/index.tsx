@@ -15,7 +15,7 @@ import {
   SortSelect,
   Stats,
   StatusSelect,
-  SyncState,
+  StickyToggle,
   useDashboard,
 } from '../_kit';
 import './style.css';
@@ -34,7 +34,6 @@ function Workbench() {
         <Brand />
         <Stats />
         <div class="right">
-          <SyncState />
           <ActionButtons />
           <AppearanceMenu />
         </div>
@@ -54,7 +53,8 @@ function Workbench() {
               <button class={list === 'table' ? 'on' : ''} onClick={() => choose('table')}>
                 表格
               </button>
-            </div>
+          </div>
+          <StickyToggle />
           </div>
           <ActiveFilters />
           {total === 0 ? <EmptyState /> : list === 'cards' ? <CardGrid /> : <CompactTable />}

@@ -1,0 +1,68 @@
+/*
+ * 凹槽几何：圆心距卡片两条边各 --c，半径 --R；--R > --c·√2 才能把卡片尖角整个挖掉。
+ * 头像半径 = --R - --gap，与卡片之间留一圈 --gap 的空隙。
+ */
+.nt-grid {
+  --R: 42px;
+  --c: 28px;
+  --gap: 7px;
+  --av: calc((var(--R) - var(--gap)) * 2);
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 22px 18px; padding: 10px 4px 0;
+}
+.nt-wrap {
+  position: relative; cursor: pointer;
+  /* 跟随挖空形状的描边 + 阴影 */
+  filter: drop-shadow(0 0 0.7px color-mix(in srgb, var(--fgColor-muted) 55%, transparent)) drop-shadow(0 8px 18px color-mix(in srgb, var(--gsn-accent) 8%, transparent));
+  transition: transform .18s, filter .18s;
+}
+[data-mode='dark'] .nt-wrap { filter: drop-shadow(0 0 0.7px rgba(255, 255, 255, 0.28)) drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45)); }
+.nt-wrap:hover { transform: translateY(-3px); filter: drop-shadow(0 0 1px var(--gsn-accent)) drop-shadow(0 16px 30px color-mix(in srgb, var(--gsn-accent) 18%, transparent)); }
+.nt-wrap.sel { filter: drop-shadow(0 0 1.5px var(--gsn-accent)) drop-shadow(0 0 0.5px var(--gsn-accent)) drop-shadow(0 16px 30px color-mix(in srgb, var(--gsn-accent) 20%, transparent)); }
+.nt-wrap.dim { opacity: .6; }
+
+.nt-card {
+  position: relative; height: 100%; display: flex; flex-direction: column; gap: 7px;
+  padding: 14px 16px 0; border-radius: 18px;
+  background:
+    radial-gradient(120% 70% at var(--glow-x, 0%) 0%, var(--gsn-accent-soft), transparent 60%),
+    var(--bgColor-default);
+}
+.side-left .nt-card {
+  --glow-x: 0%;
+  -webkit-mask: radial-gradient(circle var(--R) at var(--c) var(--c), transparent calc(var(--R) - 0.5px), #000 var(--R));
+  mask: radial-gradient(circle var(--R) at var(--c) var(--c), transparent calc(var(--R) - 0.5px), #000 var(--R));
+}
+.side-right .nt-card {
+  --glow-x: 100%;
+  -webkit-mask: radial-gradient(circle var(--R) at calc(100% - var(--c)) var(--c), transparent calc(var(--R) - 0.5px), #000 var(--R));
+  mask: radial-gradient(circle var(--R) at calc(100% - var(--c)) var(--c), transparent calc(var(--R) - 0.5px), #000 var(--R));
+}
+
+/* 圆形头像嵌在凹槽中心 */
+.nt-avatar {
+  position: absolute; top: calc(var(--c) - var(--av) / 2); width: var(--av); height: var(--av);
+  border-radius: 50%; object-fit: cover; background: var(--bgColor-muted);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fgColor-muted) 25%, transparent), 0 6px 16px rgba(15, 23, 42, 0.18);
+  transition: transform .25s;
+}
+.side-left .nt-avatar { left: calc(var(--c) - var(--av) / 2); }
+.side-right .nt-avatar { right: calc(var(--c) - var(--av) / 2); }
+.nt-wrap:hover .nt-avatar { transform: rotate(-8deg) scale(1.05); }
+
+.nt-head { display: flex; align-items: flex-start; gap: 10px; min-height: 46px; }
+.side-left .nt-head { padding-left: calc(var(--c) + var(--R) - 4px); }
+.side-right .nt-head { padding-right: calc(var(--c) + var(--R) - 4px); flex-direction: row-reverse; text-align: right; }
+.nt-title { min-width: 0; flex: 1; }
+.nt-owner { font-size: 12px; color: var(--fgColor-muted); line-height: 1.3; }
+.nt-name { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nt-stars { font-size: 12px; color: var(--fgColor-muted); white-space: nowrap; padding-top: 2px; }
+.nt-note { font-size: 14px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.nt-note.empty { color: var(--fgColor-attention); font-size: 13px; }
+.nt-desc { font-size: 12px; color: var(--fgColor-muted); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.nt-desc:empty { display: none; }
+.nt-tags { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.nt-foot { display: flex; gap: 10px; align-items: center; margin-top: auto; padding: 10px 0 12px; font-size: 12px; color: var(--fgColor-muted); border-top: 1px dashed color-mix(in srgb, var(--borderColor-default) 70%, transparent); }
+.seg-mini { display: inline-flex; height: 34px; padding: 2px; gap: 2px; border: 1px solid var(--borderColor-default); border-radius: 10px; background: var(--bgColor-muted); }
+.seg-mini button { border: 0; border-radius: 8px; padding: 0 12px; background: transparent; color: var(--fgColor-muted); cursor: pointer; font-size: 13px; }
+.seg-mini button.on { background: var(--bgColor-default); color: var(--gsn-accent-fg); font-weight: 600; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12), 0 0 0 1px var(--borderColor-default); }

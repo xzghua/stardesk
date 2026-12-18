@@ -14,12 +14,12 @@ import {
   SortSelect,
   Stats,
   StatusSelect,
-  SyncState,
   Tags,
   Version,
   fmtStars,
   scrollIfSelected,
   starDate,
+  StickyToggle,
   useDashboard,
 } from '../_kit';
 import { avatarUrl } from '@/ui/lang-colors';
@@ -34,7 +34,6 @@ function Tiles() {
         <Brand />
         <Stats />
         <div class="right">
-          <SyncState />
           <ActionButtons />
           <AppearanceMenu />
         </div>
@@ -47,6 +46,7 @@ function Tiles() {
             <SearchBox />
             <SortSelect />
             <StatusSelect />
+            <StickyToggle />
           </div>
           <ActiveFilters />
           {total === 0 ? (

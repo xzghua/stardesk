@@ -12,6 +12,7 @@ import {
   SearchBox,
   Stats,
   kanbanColumns,
+  StickyToggle,
   useDashboard,
 } from '../_kit';
 import './style.css';
@@ -47,7 +48,8 @@ function Board() {
           <button class={level === 2 ? 'on' : ''} onClick={() => choose(2)}>
             两级分类
           </button>
-        </div>
+          </div>
+          <StickyToggle />
       </div>
       <ActiveFilters />
       {total === 0 ? <EmptyState /> : <KanbanBoard level={level} />}

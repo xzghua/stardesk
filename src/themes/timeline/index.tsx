@@ -12,6 +12,7 @@ import {
   Stats,
   TimelineList,
   monthGroups,
+  StickyToggle,
   useDashboard,
 } from '../_kit';
 import './style.css';
@@ -54,6 +55,7 @@ function Timeline() {
           <div class="toolbar glass">
             <SearchBox />
             <FilterBar show={['view', 'category', 'tag', 'language', 'status']} />
+            <StickyToggle />
           </div>
           <ActiveFilters />
           {total === 0 ? <EmptyState /> : <TimelineList />}

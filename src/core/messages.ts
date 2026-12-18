@@ -12,6 +12,7 @@ export type Request =
   | { type: 'FORK_SUBMITTED'; source: string; note: string; category: string; tags: string[] }
   | { type: 'SYNC_NOW' }
   | { type: 'VERSION' }
+  | { type: 'CHECK_UPDATE' }
   | { type: 'REFRESH_LIVE' }
   | { type: 'OPEN_DASHBOARD'; query?: string }
   | { type: 'SET_STAR'; fullName: string; starred: boolean }
