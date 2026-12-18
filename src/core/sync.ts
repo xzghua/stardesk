@@ -536,3 +536,21 @@ export async function checkExtUpdate(): Promise<ExtUpdate | null> {
     return null;
   }
 }
+
+/**
+ * 改了「平台 → 存储位置」映射后：把这个平台的全部记录重新排进推送队列，下次同步写到新位置。
+ * 旧位置里的文件保留不删（避免误删；需要的话可以手动清理）。
+ */
+export async function requeuePlatform(platform: string): Promise<number> {
+  const keys = await db.repos.filter((r) => platformOf(r) === platform).primaryKeys();
+  const now = Date.now();
+  await db.transaction('rw', db.outbox, async () => {
+    for (const k of keys) {
+      const key = `repo:${k}`;
+      const existing = await db.outbox.where('key').equals(key).first();
+      if (existing) await db.outbox.update(existing.id!, { enqueuedAt: now, nextAttemptAt: now, tries: 0 });
+      else await db.outbox.add({ key, enqueuedAt: now, tries: 0, nextAttemptAt: now });
+    }
+  });
+  return keys.length;
+}

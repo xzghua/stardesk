@@ -124,3 +124,6 @@ code { font-size: 12px; padding: 1px 4px; border-radius: 4px; background: var(--
 .t-note { font-size: 14px; white-space: pre-wrap; word-break: break-word; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .t-note.empty { color: var(--fgColor-attention); font-size: 13px; }
 .t-ver { white-space: nowrap; }
+
+/* 平台小方块 */
+.pf-badge { display: inline-grid; place-items: center; flex: none; border-radius: 6px; color: #fff; font-weight: 700; line-height: 1; letter-spacing: -.02em; }

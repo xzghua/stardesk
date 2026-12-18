@@ -11,8 +11,8 @@ import { browser } from 'wxt/browser';
 import { db } from '@/core/db';
 import { send } from '@/core/messages';
 import { DEFAULT_STORE_REPO, type Settings } from '@/core/model';
-import { getSettings, saveSettings } from '@/core/settings';
-import { errMsg, importFromRemote, type SyncResult } from '@/core/sync';
+import { getConfig, getSettings, saveSettings } from '@/core/settings';
+import { errMsg, importFromRemote, pendingCount, type SyncResult } from '@/core/sync';
 import { allRecords } from '@/core/db';
 import { buildExportJson } from '@/core/export';
 import { PROJECT, type ExtUpdate } from '@/core/project';
@@ -23,6 +23,8 @@ import '@/ui/pages.css';
 import { widgetCss } from '@/ui/widget-css';
 import { testConnection, newRepoUrl, newTokenUrl, type Check } from './connection';
 import { ImportPanel } from './ImportPanel';
+import { ForgeAccounts, StoresSection, storeText, useConfig } from './Platforms';
+import { PlatformBadge } from '@/ui/PlatformBadge';
 import './options.css';
 
 document.head.append(Object.assign(document.createElement('style'), { textContent: widgetCss }));
@@ -35,9 +37,10 @@ function App() {
   const [wizard, setWizard] = useState(false);
 
   useEffect(() => {
-    void Promise.all([getSettings(), browser.storage.local.get(SETUP_DONE)]).then(([s, o]) => {
+    void Promise.all([getSettings(), browser.storage.local.get(SETUP_DONE), getConfig()]).then(([s, o, cfg]) => {
       setSettings(s);
-      setWizard(!s || location.hash === '#setup' || (!o[SETUP_DONE] && !s));
+      // 一个平台都没配置过、也没走完过向导时才进向导（只用 Gitee / GitLab 的人不会被反复拉回向导）
+      setWizard(location.hash === '#setup' || (!s && !cfg.accounts.length && !o[SETUP_DONE]));
     });
   }, []);
 
@@ -266,7 +269,10 @@ function useLive<T>(q: () => Promise<T>, init: T): T {
 }
 
 function SettingsView({ settings, onRerun, onChange }: { settings: Settings | null; onRerun: () => void; onChange: (s: Settings) => void }) {
-  const pending = useLive(() => db.outbox.count(), 0);
+  const pending = useLive(() => pendingCount(), 0);
+  const cfg = useConfig();
+  const anyStore = !!cfg?.stores.length;
+  const ghAccount = cfg?.accounts.find((a) => a.id === 'github');
   const total = useLive(() => db.repos.count(), 0);
   const lastSync = useLive(async () => (await db.kv.get('lastSyncAt'))?.v as string | undefined, undefined as string | undefined);
   const lastError = useLive(async () => (await db.kv.get('lastSyncError'))?.v as string | null | undefined, undefined as string | null | undefined);
@@ -331,19 +337,30 @@ function SettingsView({ settings, onRerun, onChange }: { settings: Settings | nu
       {msg && <div class={`st-msg ${msg.kind}`}>{msg.text}</div>}
 
       <section class="st-card glass-panel">
-        <h3>🔗 账号与笔记仓库</h3>
-        {settings ? (
-          <div class="kv">
-            <span>笔记仓库</span>
-            <a href={`https://github.com/${fullRepo}`} target="_blank" rel="noopener noreferrer">
-              {fullRepo} ↗
-            </a>
-            <span>令牌</span>
-            <span class="muted">已保存（…{settings.token.slice(-4)}），只存在本机</span>
-          </div>
-        ) : (
-          <p class="bad">还没有配置，笔记只保存在本机。</p>
-        )}
+        <h3>🔗 平台账号</h3>
+        <div class="pf-row">
+          <PlatformBadge platform="github" size={30} />
+          <span class="pf-meta">
+            <b>GitHub{ghAccount?.login ? ` · @${ghAccount.login}` : ''}</b>
+            {settings ? (
+              <span class="muted small">
+                github.com · 笔记存到 → {cfg ? storeText(cfg, ghAccount?.storeId ?? 'local') : '…'} · 令牌已保存（…{settings.token.slice(-4)}），只存在本机
+              </span>
+            ) : (
+              <span class="muted small">还没有配置令牌和笔记仓库，GitHub 上的笔记只保存在本机</span>
+            )}
+          </span>
+          {!editing && (
+            <span class="row">
+              <button class="btn" disabled={busy || !settings} onClick={() => void recheck()}>
+                重新检测
+              </button>
+              <button class="btn ghost" onClick={() => setEditing(true)}>
+                {settings ? '更换令牌 / 仓库' : '配置'}
+              </button>
+            </span>
+          )}
+        </div>
         {checks && <CheckList checks={checks} />}
         {editing && (
           <div class="st-edit">
@@ -351,30 +368,21 @@ function SettingsView({ settings, onRerun, onChange }: { settings: Settings | nu
             <input class="text" value={repo} onInput={(e) => setRepo(e.currentTarget.value)} />
             <div class="field-label">新令牌（留空则沿用当前令牌）</div>
             <input class="text" style="-webkit-text-security:disc" autocomplete="off" value={token} onInput={(e) => setToken(e.currentTarget.value)} />
-          </div>
-        )}
-        <div class="row" style="margin-top:12px">
-          {editing ? (
-            <>
+            <div class="row" style="margin-top:12px">
               <button class="btn primary" disabled={busy} onClick={() => void saveNew()}>
                 检测并保存
               </button>
               <button class="btn ghost" onClick={() => setEditing(false)}>
                 取消
               </button>
-            </>
-          ) : (
-            <>
-              <button class="btn" disabled={busy || !settings} onClick={() => void recheck()}>
-                重新检测
-              </button>
-              <button class="btn" onClick={() => setEditing(true)}>
-                更换令牌 / 仓库
-              </button>
-            </>
-          )}
-        </div>
+            </div>
+          </div>
+        )}
+        <div class="section-sub">其他平台</div>
+        {cfg && <ForgeAccounts cfg={cfg} />}
       </section>
+
+      {cfg && <StoresSection cfg={cfg} />}
 
       <section class="st-card glass-panel">
         <h3>🔄 同步</h3>
@@ -389,7 +397,7 @@ function SettingsView({ settings, onRerun, onChange }: { settings: Settings | nu
         <div class="row">
           <button
             class="btn"
-            disabled={busy || !settings}
+            disabled={busy || !anyStore}
             onClick={() =>
               void act(async () => {
                 const r = await send<SyncResult>({ type: 'SYNC_NOW' });
@@ -401,7 +409,7 @@ function SettingsView({ settings, onRerun, onChange }: { settings: Settings | nu
           </button>
           <button
             class="btn"
-            disabled={busy || !settings}
+            disabled={busy || !anyStore}
             title="换电脑或重装后用：从笔记仓库重新拉取全部笔记"
             onClick={() =>
               void act(async () => {
@@ -416,7 +424,7 @@ function SettingsView({ settings, onRerun, onChange }: { settings: Settings | nu
       </section>
 
       <section class="st-card glass-panel">
-        <h3>⇣ 导入历史 Star</h3>
+        <h3>⇣ 导入 GitHub 上的历史 Star</h3>
         <ImportPanel />
       </section>
 

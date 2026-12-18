@@ -65,3 +65,37 @@ b.ok { color: var(--fgColor-success); }
 .manual { margin-top: 12px; font-size: 13px; }
 .manual summary { cursor: pointer; color: var(--fgColor-muted); }
 select.text.agent-select { width: auto; padding: 5px 28px 5px 10px; font-size: 12px; cursor: pointer; }
+
+/* 平台账号 / 存储位置 */
+.pf-row { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid color-mix(in srgb, var(--borderColor-default) 60%, transparent); }
+.pf-row:first-of-type { border-top: 0; }
+.pf-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; }
+.pf-meta b { font-size: 14px; }
+.pf-add { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.pf-opt { border: 1px dashed var(--borderColor-default); border-radius: 12px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; cursor: pointer; background: transparent; color: inherit; text-align: left; font: inherit; font-size: 13px; }
+.pf-opt:hover { border-color: var(--gsn-accent-fg); background: var(--gsn-accent-soft); }
+.store-list { display: flex; flex-direction: column; }
+.map { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--bgColor-muted); border: 1px solid var(--borderColor-default); }
+.map-title { font-size: 12px; font-weight: 600; color: var(--fgColor-muted); margin-bottom: 8px; }
+.map-row { display: grid; grid-template-columns: 220px 24px 1fr; align-items: center; gap: 8px; padding: 5px 0; font-size: 13px; }
+.map-row > span:first-child { display: flex; gap: 8px; align-items: center; }
+.map-row .arrow { color: var(--fgColor-muted); text-align: center; }
+.warn { color: var(--fgColor-attention); }
+.section-sub { margin: 16px 0 4px; font-size: 12px; font-weight: 600; color: var(--fgColor-muted); }
+
+/* 对话框 */
+.dlg-mask { position: fixed; inset: 0; background: #0f172a66; display: grid; place-items: center; z-index: 80; padding: 20px; }
+.dlg { background: var(--bgColor-default) !important; width: min(580px, 100%); max-height: 90vh; overflow: auto; padding: 22px 24px; position: relative; }
+.dlg::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--gsn-grad); }
+.dlg h3 { margin: 0 0 8px; display: flex; gap: 10px; align-items: center; font-size: 17px; }
+.fld { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+.radio { display: flex; flex-direction: column; gap: 8px; }
+.radio label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--borderColor-default); border-radius: 12px; cursor: pointer; font-size: 13px; }
+.radio label.on { border-color: var(--gsn-accent-fg); background: var(--gsn-accent-soft); }
+.radio label > span { display: flex; flex-direction: column; gap: 2px; }
+.radio label small { color: var(--fgColor-muted); }
+.dlg-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+@media (max-width: 640px) { .pf-add { grid-template-columns: 1fr; } .map-row { grid-template-columns: 1fr; } .map-row .arrow { display: none; } }
+/* 卡片有 backdrop-filter，各自是独立的层叠上下文：正在操作的卡片抬高，下拉菜单才不会被下一张卡片盖住 */
+.st-card { position: relative; }
+.st-card:hover, .st-card:focus-within { z-index: 5; }
