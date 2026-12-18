@@ -7,9 +7,9 @@
 **GitHub Star 管家 —— 记住你为什么 Star 它**
 
 Star 的那一刻顺手写一句「这是什么」，以后再打开这个项目，页面上直接看到自己的笔记。<br/>
-多级分类、标签、新版本提醒、8 套整页主题，数据存在**你自己的 GitHub 仓库**里（建议私有）。
+支持 **GitHub、Gitee、GitLab（含公司自建）、Gitea / Forgejo / Codeberg**；多级分类、标签、新版本提醒、Fork 管理、8 套整页主题，<br/>数据存在**你自己的笔记仓库**里（建议私有），每个平台存到哪里由你决定。
 
-[![version](https://img.shields.io/badge/version-0.3.0-7c3aed)](https://github.com/xzghua/stardesk/releases)
+[![version](https://img.shields.io/badge/version-0.4.0-7c3aed)](https://github.com/xzghua/stardesk/releases)
 [![license](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
 [![Chrome](https://img.shields.io/badge/Chrome%20%2F%20Edge-MV3-0ea5e9)](#-安装)
 [![MCP](https://img.shields.io/badge/AI-MCP%20ready-10b981)](mcp/README.md)
@@ -60,6 +60,8 @@ GitHub 自带的 Star 只有一个「收藏」动作，没有地方写一句话�
 | 🔔 **新版本提醒 / 健康度** | 对比 Star 时的版本和最新 release；标出已归档、一年没提交的项目 |
 | 🔀 **改名识别** | Star 之后仓库改名或转移，笔记自动跟过去，用旧名字也能搜到 |
 | ⇣ **导入历史 Star** | 一键拉取以前的全部 Star（带真实 Star 时间），没写笔记的进入「待补充」 |
+| 🌐 **多平台** | Gitee、GitLab（含自建）、Gitea / Forgejo / Codeberg 的项目页同样显示笔记、Star 时弹出填写框、能导入历史 Star；管理页按平台筛选 |
+| ⑂ **Fork 管理** | 列出你的全部 Fork，和上游对比领先 / 落后多少提交，按「有自己的改动 / 落后上游 / 从未修改 / 上游已归档」分组；单独的只读令牌，同步上游跳转网页（可选读写，一键同步） |
 | ⚙ **设置** | 同步、导入历史 Star、导出 Markdown / JSON、界面偏好（筛选栏吸顶、侧栏跟随等）、AI 整理、检查更新都在设置页 |
 | ✨ **新版本提醒** | 插件自己有新版本时，右上角出现小提示，点开有更新说明和步骤 |
 | ⌨ **快捷键** | `/` 搜索 · `j` `k` 选择 · `o` 打开 · `e` 编辑 · `s` Star · `v` 换排版 · `?` 帮助 |
@@ -109,7 +111,8 @@ my-github-stars/            ← 你自己的 GitHub 仓库（建议私有；设�
     └── ...
 ```
 
-- 没有任何第三方服务器，插件只和 `api.github.com` 通信
+- **每个平台存到哪里由你决定**：比如 GitHub、Gitee 的笔记存到 GitHub 上的笔记仓库，公司 GitLab 的存到公司 GitLab 上的仓库（不出公司网络），Codeberg 的只存本机。其他平台的记录放在 `repos/<平台>/` 子目录，和 GitHub 的互不影响
+- 没有任何第三方服务器，插件只和你配置的代码托管平台通信；Gitee / GitLab / Gitea 的网址权限在添加平台时才申请
 - 本地优先：先存浏览器，再在后台同步；离线也能用
 - 每次同步合并成**一个提交**（导入 1000 个 Star 也只有 1 个 commit），多设备 / AI 的修改按时间自动合并
 - 令牌只存在本机，建议只授权这一个仓库
@@ -182,6 +185,8 @@ mcp/                      # MCP 服务（独立 npm 包）
 - [x] 8 套整页主题、7 套配色、明暗模式、筛选栏吸顶
 - [x] stars 列表页增强、设置向导
 - [x] MCP：AI 整理，支持免令牌
+- [x] Gitee、GitLab（含自建）、Gitea / Forgejo / Codeberg；每个平台单独选择存储位置
+- [x] Fork 管理：和上游对比、分组、同步上游
 - [ ] 上架 Chrome / Edge 应用商店，发布 MCP 到 npm
 - [ ] Firefox、油猴脚本版本
 - [ ] 更多社区主题

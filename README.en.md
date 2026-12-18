@@ -7,9 +7,9 @@
 **Your GitHub Stars, remembered — never forget why you starred a repo again**
 
 Jot down a line the moment you star a repo, and see your note right on the repo page next time.<br/>
-Nested categories, tags, release alerts and 8 full-page layouts. Your data lives in **your own GitHub repo** (private recommended — or public, to share your curated list).
+Works with **GitHub, Gitee, GitLab (incl. self-hosted) and Gitea / Forgejo / Codeberg**. Nested categories, tags, release alerts, fork management and 8 full-page layouts. Your data lives in **your own notes repo** (private recommended — or public, to share your curated list), and you choose where each platform's notes go.
 
-[![version](https://img.shields.io/badge/version-0.3.0-7c3aed)](https://github.com/xzghua/stardesk/releases)
+[![version](https://img.shields.io/badge/version-0.4.0-7c3aed)](https://github.com/xzghua/stardesk/releases)
 [![license](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
 [![Chrome](https://img.shields.io/badge/Chrome%20%2F%20Edge-MV3-0ea5e9)](#-install)
 [![MCP](https://img.shields.io/badge/AI-MCP%20ready-10b981)](mcp/README.md)
@@ -55,6 +55,8 @@ You star hundreds of repos. A few weeks later: *what was this for, and why did I
 - ⇣ **Import all past stars** (with real starred-at dates) · ⬇ **Export** to Markdown / JSON
 - ⌨ **Keyboard first**: `/` search · `j` `k` move · `o` open · `e` edit · `s` star · `v` switch layout
 - 🔍 Type `gs` + space in the address bar to search your stars
+- 🌐 **Multi-platform**: notes on Gitee / GitLab / Gitea repo pages, star popups, history import, filter by platform
+- ⑂ **Fork management**: see how far each of your forks is ahead of / behind upstream, grouped (own changes · behind · untouched · upstream archived); separate read-only token, optional one-click sync
 
 ### 🎨 8 full-page layouts × 7 color palettes × light/dark
 
@@ -91,7 +93,7 @@ my-github-stars/            ← your own GitHub repo (private recommended)
     └── gofiber__fiber.json ← one JSON file per repo
 ```
 
-No third-party server — the extension only talks to `api.github.com`. Local-first and offline-capable; every sync is a single commit; edits from multiple devices and the AI are merged by timestamp. Your token stays in your browser.
+Each platform can store its notes in any notes repo (e.g. GitHub + Gitee → a GitHub repo, company GitLab → a repo on that GitLab) or locally only. No third-party server — the extension only talks to the code hosts you configure; host permissions for Gitee / GitLab / Gitea are requested only when you add them. Local-first and offline-capable; every sync is a single commit; edits from multiple devices and the AI are merged by timestamp. Your token stays in your browser.
 
 ## Install
 
