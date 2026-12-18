@@ -48,8 +48,8 @@ export function applyRename(rec: RepoRecord, newFullName: string, now: string): 
   };
 }
 
-export function applyStar(rec: RepoRecord | undefined, fullName: string, now: string): RepoRecord {
-  const base = rec ?? newRecord(fullName, now);
+export function applyStar(rec: RepoRecord | undefined, fullName: string, now: string, platform: string = DEFAULT_PLATFORM): RepoRecord {
+  const base = rec ?? newRecord(fullName, now, platform);
   return {
     ...base,
     status: 'starred',
@@ -83,8 +83,9 @@ export function applyNote(
   patch: NotePatch,
   now: string,
   by: NoteAuthor = 'user',
+  platform: string = DEFAULT_PLATFORM,
 ): RepoRecord {
-  const base = rec ?? newRecord(fullName, now);
+  const base = rec ?? newRecord(fullName, now, platform);
   const next: RepoRecord = { ...base, updatedAt: now };
   if (patch.note !== undefined) {
     next.note = patch.note.trim();
@@ -104,8 +105,9 @@ export function applyFork(
   forkFullName: string,
   patch: NotePatch,
   now: string,
+  platform: string = DEFAULT_PLATFORM,
 ): RepoRecord {
-  const base = rec ?? { ...newRecord(fullName, now), status: 'forked' as const };
+  const base = rec ?? { ...newRecord(fullName, now, platform), status: 'forked' as const };
   const withNote = applyNote(
     base,
     fullName,
@@ -150,10 +152,11 @@ export function applyImportedStar(
   starredAt: string,
   meta: { repoId: number; fullName: string; snapshot: RepoSnapshot },
   now: string,
+  platform: string = DEFAULT_PLATFORM,
 ): RepoRecord | null {
   if (!rec) {
     return {
-      ...newRecord(meta.fullName, now),
+      ...newRecord(meta.fullName, now, platform),
       repoId: meta.repoId,
       actions: [{ type: 'star', at: starredAt }],
       snapshot: meta.snapshot,

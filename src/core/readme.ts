@@ -1,4 +1,4 @@
-import { UNCATEGORIZED, type RepoRecord } from './model';
+import { DEFAULT_PLATFORM, UNCATEGORIZED, platformLabel, repoUrl, type RepoRecord } from './model';
 import { fmtDate, fmtVersion } from './format';
 import { lastActionAt } from './records';
 
@@ -37,7 +37,8 @@ export function buildReadme(records: RepoRecord[], generatedAt: string): string 
       if (r.forkFullName) meta.push(`Fork → ${r.forkFullName}`);
       if (r.note && r.noteBy === 'agent') meta.push('🤖 AI 整理');
       if (r.status === 'unstarred') meta.push('已取消 Star');
-      let line = `- [${r.fullName}](https://github.com/${r.fullName})`;
+      let line = `- [${r.fullName}](${repoUrl(r)})`;
+      if (r.platform && r.platform !== DEFAULT_PLATFORM) line += ` \`${platformLabel(r.platform)}\``;
       if (note) line += ` — ${note}`;
       if (meta.length) line += ` <sub>${meta.join(' · ')}</sub>`;
       lines.push(line);

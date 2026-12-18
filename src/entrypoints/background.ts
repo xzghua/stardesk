@@ -1,15 +1,29 @@
 import { browser } from 'wxt/browser';
 import { allRecords, db, getRecord, getRecordByRepoId, getRecordForPage, kvGet, kvSet, listCategories, listTags, putRecord } from '@/core/db';
 import { GitHubClient } from '@/core/github-api';
-import type { Push, Reply, Request, Taxonomy } from '@/core/messages';
-import type { RepoRecord } from '@/core/model';
+import type { ForgeHello, Push, Reply, Request, Taxonomy } from '@/core/messages';
+import { DEFAULT_PLATFORM, recordKey, type RepoRecord } from '@/core/model';
 import { parseStarRequest } from '@/core/paths';
 import { applyFork, applyNote, applySnapshot, applyStar, applyUnstar } from '@/core/records';
 import { fetchRepoMeta } from '@/core/repo-meta';
-import { getToken } from '@/core/settings';
+import { getConfig, getToken } from '@/core/settings';
+import { accountOf, fetchForgeMeta, forgeClientFor } from '@/core/forge-sync';
+import { syncForgeScripts } from '@/core/forge-scripts';
 import { buildStarsOverview, toStarRow, type StarRowData } from '@/core/stars-overview';
 import { buildRows } from '@/core/filters';
-import { LIVE_ALARM, SYNC_ALARM, UPDATE_ALARM, checkExtUpdate, enqueueRecord, ensureAlarms, errMsg, recordRename, refreshLive, sync } from '@/core/sync';
+import {
+  LIVE_ALARM,
+  SYNC_ALARM,
+  UPDATE_ALARM,
+  checkExtUpdate,
+  enqueueRecord,
+  ensureAlarms,
+  errMsg,
+  importPlatformStars,
+  recordRename,
+  refreshLive,
+  sync,
+} from '@/core/sync';
 
 interface PendingFork {
   source: string;
@@ -35,7 +49,7 @@ export default defineBackground(() => {
 
   // ② 消息
   browser.runtime.onMessage.addListener((msg: Request, sender, sendResponse) => {
-    handle(msg, sender.tab?.id).then(
+    handle(msg, sender.tab?.id, sender.tab?.url ?? sender.url).then(
       (data) => sendResponse({ ok: true, data } satisfies Reply<unknown>),
       (e) => sendResponse({ ok: false, error: errMsg(e) } satisfies Reply<unknown>),
     );
@@ -51,6 +65,14 @@ export default defineBackground(() => {
   browser.runtime.onStartup.addListener(() => void sync());
   void ensureAlarms();
 
+  // ⑤ 其他平台（Gitee / GitLab / Gitea）的页面脚本：按已配置、已授权的网址动态注册
+  void syncForgeScripts();
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.accounts) void syncForgeScripts();
+  });
+  browser.permissions.onAdded.addListener(() => void syncForgeScripts());
+  browser.permissions.onRemoved.addListener(() => void syncForgeScripts());
+
   // ④ 工具栏图标 → 列表页；首次安装 → 设置页
   browser.action.onClicked.addListener(() => void openDashboard());
   // 地址栏输入 gs + 空格 + 关键词，搜索自己的收藏
@@ -60,13 +82,14 @@ export default defineBackground(() => {
   });
 });
 
-async function handle(msg: Request, tabId: number | undefined): Promise<unknown> {
+async function handle(msg: Request, tabId: number | undefined, tabUrl: string | undefined): Promise<unknown> {
   switch (msg.type) {
     case 'GET_RECORD': {
-      const found = await getRecordForPage(msg.fullName);
+      const platform = msg.platform ?? DEFAULT_PLATFORM;
+      const found = await getRecordForPage(msg.fullName, platform);
       if (found || !msg.repoId) return found ?? null;
       // 按名字找不到、但仓库 ID 对得上：Star 之后改过名
-      const byId = await getRecordByRepoId(msg.repoId);
+      const byId = await getRecordByRepoId(msg.repoId, platform);
       if (!byId) return null;
       const renamed = await recordRename(byId, msg.fullName);
       scheduleSync();
@@ -78,16 +101,17 @@ async function handle(msg: Request, tabId: number | undefined): Promise<unknown>
       return out;
     }
     case 'GET_LIVE': {
-      const rec = await getRecordForPage(msg.fullName);
-      return rec ? ((await db.live.get(rec.fullName.toLowerCase())) ?? null) : null;
+      const rec = await getRecordForPage(msg.fullName, msg.platform);
+      return rec ? ((await db.live.get(recordKey(rec.fullName, rec.platform))) ?? null) : null;
     }
     case 'LIST_TAXONOMY':
       return { categories: await listCategories(), tags: await listTags() } satisfies Taxonomy;
     case 'SAVE_NOTE': {
-      const prev = await getRecord(msg.fullName);
-      const rec = applyNote(prev, msg.fullName, { note: msg.note, category: msg.category, tags: msg.tags }, now());
+      const platform = msg.platform ?? DEFAULT_PLATFORM;
+      const prev = await getRecord(msg.fullName, platform);
+      const rec = applyNote(prev, msg.fullName, { note: msg.note, category: msg.category, tags: msg.tags }, now(), 'user', platform);
       await commit(rec);
-      if (!rec.snapshot) void collectMeta(rec.fullName, tabId);
+      if (!rec.snapshot) void collectMeta(rec.fullName, tabId, platform);
       return rec;
     }
     case 'PAGE_VIEW':
@@ -107,24 +131,34 @@ async function handle(msg: Request, tabId: number | undefined): Promise<unknown>
     case 'REFRESH_LIVE':
       return refreshLive(60);
     case 'SET_STAR': {
-      const token = await getToken();
-      if (!token) throw new Error('请先在设置页配置令牌');
-      try {
-        await new GitHubClient(token).setStarred(msg.fullName, msg.starred);
-      } catch (e) {
-        const m = errMsg(e);
-        throw new Error(
-          /403|404|Resource not accessible/i.test(m)
-            ? '令牌没有修改 Star 的权限：请在 GitHub 令牌设置里把 Account permissions → Starring 设为 Read and write'
-            : m,
-        );
-      }
-      // 这里走的是 API，不会触发 github.com 页面上的 star 请求监听，所以自己更新记录
-      const prev = await getRecord(msg.fullName);
-      const rec = msg.starred ? applyStar(prev, msg.fullName, now()) : prev ? applyUnstar(prev, now()) : null;
+      const platform = msg.platform ?? DEFAULT_PLATFORM;
+      await setStarRemote(platform, msg.fullName, msg.starred);
+      // 这里走的是 API，不会触发页面上的 star 请求监听，所以自己更新记录
+      const prev = await getRecord(msg.fullName, platform);
+      const rec = msg.starred ? applyStar(prev, msg.fullName, now(), platform) : prev ? applyUnstar(prev, now()) : null;
       if (rec) await commit(rec);
       return rec;
     }
+    case 'FORGE_HELLO':
+      return forgeHello(tabUrl);
+    case 'PAGE_STAR': {
+      // 只接受已配置平台的页面发来的消息
+      const hello = await forgeHello(tabUrl);
+      if (!hello || hello.platform !== msg.platform) return null;
+      const prev = await getRecord(msg.fullName, msg.platform);
+      if (msg.starred) {
+        const rec = applyStar(prev, msg.fullName, now(), msg.platform);
+        await commit(rec);
+        if (!rec.snapshot) void collectMeta(rec.fullName, tabId, msg.platform);
+        return rec;
+      }
+      if (!prev) return null;
+      const rec = applyUnstar(prev, now());
+      await commit(rec);
+      return rec;
+    }
+    case 'IMPORT_STARS':
+      return importPlatformStars(msg.platform, () => {});
     case 'OPEN_DASHBOARD':
       return openDashboard(msg.query);
     case 'GET_STARS_OVERVIEW': {
@@ -135,7 +169,7 @@ async function handle(msg: Request, tabId: number | undefined): Promise<unknown>
       const out: Record<string, StarRowData | null> = {};
       for (const name of msg.fullNames.slice(0, 200)) {
         const rec = await getRecordForPage(name);
-        const live = rec ? await db.live.get(rec.fullName.toLowerCase()) : undefined;
+        const live = rec ? await db.live.get(recordKey(rec.fullName, rec.platform)) : undefined;
         out[name] = rec ? toStarRow(buildRows([rec], live ? [live] : [])[0]!) : null;
       }
       return out;
@@ -159,14 +193,20 @@ async function onUnstar(fullName: string, tabId: number): Promise<void> {
 }
 
 /** 异步采集元数据（Star 时间点的版本等），完成后通知页面刷新 */
-async function collectMeta(fullName: string, tabId: number | undefined): Promise<void> {
+async function collectMeta(fullName: string, tabId: number | undefined, platform: string = DEFAULT_PLATFORM): Promise<void> {
   try {
-    const meta = await fetchRepoMeta(new GitHubClient(await getToken()), fullName);
-    const latest = await getRecord(fullName);
+    let meta;
+    if (platform === DEFAULT_PLATFORM) meta = await fetchRepoMeta(new GitHubClient(await getToken()), fullName);
+    else {
+      const client = await forgeClientFor(platform);
+      if (!client) return;
+      meta = await fetchForgeMeta(client, fullName);
+    }
+    const latest = await getRecord(fullName, platform);
     if (!latest) return;
     const rec = applySnapshot(latest, meta, now());
     await putRecord(rec, fullName);
-    await enqueueRecord(rec.fullName);
+    await enqueueRecord(rec.fullName, platform);
     void sync();
     if (tabId !== undefined) await notify(tabId, { type: 'RECORD_UPDATED', record: rec });
   } catch (e) {
@@ -210,7 +250,7 @@ let syncTimer: ReturnType<typeof setTimeout> | undefined;
 
 async function commit(rec: RepoRecord): Promise<void> {
   await putRecord(rec);
-  await enqueueRecord(rec.fullName);
+  await enqueueRecord(rec.fullName, rec.platform);
   scheduleSync();
 }
 
@@ -234,3 +274,47 @@ async function openDashboard(query?: string): Promise<void> {
 }
 
 const now = () => new Date().toISOString();
+
+/** 页面网址对应的已配置平台（GitHub 以外） */
+async function forgeHello(url: string | undefined): Promise<ForgeHello | null> {
+  if (!url) return null;
+  let origin: string;
+  try {
+    origin = new URL(url).origin;
+  } catch {
+    return null;
+  }
+  const acc = (await getConfig()).accounts.find((a) => a.kind !== 'github' && safeOrigin(a.web) === origin);
+  return acc ? { platform: acc.id, kind: acc.kind as ForgeHello['kind'], label: acc.label } : null;
+}
+
+const safeOrigin = (u: string) => {
+  try {
+    return new URL(u).origin;
+  } catch {
+    return '';
+  }
+};
+
+/** 通过 API 修改 Star 状态 */
+async function setStarRemote(platform: string, fullName: string, starred: boolean): Promise<void> {
+  if (platform === DEFAULT_PLATFORM) {
+    const token = await getToken();
+    if (!token) throw new Error('请先在设置页配置令牌');
+    try {
+      await new GitHubClient(token).setStarred(fullName, starred);
+    } catch (e) {
+      const m = errMsg(e);
+      throw new Error(
+        /403|404|Resource not accessible/i.test(m)
+          ? '令牌没有修改 Star 的权限：请在 GitHub 令牌设置里把 Account permissions → Starring 设为 Read and write'
+          : m,
+      );
+    }
+    return;
+  }
+  const acc = await accountOf(platform);
+  const client = await forgeClientFor(platform);
+  if (!acc?.token || !client) throw new Error(`请先在设置页配置 ${acc?.label ?? platform} 的令牌`);
+  await client.setStarred(fullName, starred);
+}

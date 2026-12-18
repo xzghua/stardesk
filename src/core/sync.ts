@@ -20,6 +20,7 @@ import { applyImportedStar, applyRename, applyUnstar, mergeRecords, serializeRec
 import { ConflictError } from './remote-store';
 import { getConfig, getToken } from './settings';
 import { createBackend, headKey, type StoreBackend } from './store-backend';
+import { forgeClientFor, importForgeStars } from './forge-sync';
 import { PROJECT, compareVersions, type ExtUpdate } from './project';
 
 export const SYNC_ALARM = 'gsn-sync';
@@ -374,15 +375,54 @@ async function upsertLive(key: string, patch: Partial<LiveRow>): Promise<void> {
   });
 }
 
+interface LiveInfo {
+  fullName: string;
+  latestTag: string | null;
+  pushedAt: string | null;
+  archived: boolean;
+  stars: number;
+  description: string | null;
+  language: string | null;
+  topics: string[];
+}
+
+type LiveFetcher = (fullName: string) => Promise<LiveInfo>;
+
+/** 各平台查询仓库最新状态的方法；没有配置的非 GitHub 平台返回 null（跳过） */
+async function liveFetcher(platform: string): Promise<LiveFetcher | null> {
+  if (platform === DEFAULT_PLATFORM) {
+    const client = new GitHubClient(await getToken());
+    return async (fullName) => {
+      const repo = await client.getRepo(fullName);
+      const release = await client.getLatestRelease(repo.full_name).catch(() => null);
+      return {
+        fullName: repo.full_name,
+        latestTag: release?.tag_name ?? null,
+        pushedAt: repo.pushed_at,
+        archived: repo.archived,
+        stars: repo.stargazers_count,
+        description: repo.description,
+        language: repo.language,
+        topics: repo.topics ?? [],
+      };
+    };
+  }
+  const client = await forgeClientFor(platform);
+  if (!client) return null;
+  return async (fullName) => {
+    const repo = await client.getRepo(fullName);
+    const latestTag = await client.getLatestTag(repo.fullName).catch(() => null);
+    return { ...repo, latestTag };
+  };
+}
+
 /**
  * 刷新一批仓库的最新 release、最近提交时间、是否归档（每次最多 limit 个，最久未检查的优先）。
  * 由后台 alarm 每小时调用，避免一次性打满 API 配额。
  */
 export async function refreshLive(limit = 30): Promise<number> {
-  const client = new GitHubClient(await getToken());
   const cutoff = Date.now() - LIVE_TTL_MS;
-  // 目前只刷新 GitHub 仓库；其他平台在第二轮加入
-  const records = (await db.repos.where('status').anyOf('starred', 'forked').toArray()).filter((r) => platformOf(r) === DEFAULT_PLATFORM);
+  const records = await db.repos.where('status').anyOf('starred', 'forked').toArray();
   const lives = new Map((await db.live.toArray()).map((l) => [l.key, l]));
   const todo = records
     .map((r) => ({ r, checked: Date.parse(lives.get(r.key)?.checkedAt ?? '') || 0 }))
@@ -390,38 +430,65 @@ export async function refreshLive(limit = 30): Promise<number> {
     .sort((a, b) => a.checked - b.checked)
     .slice(0, limit);
 
+  const fetchers = new Map<string, LiveFetcher | null>();
+  /** 遇到限流等错误的平台：本轮不再请求 */
+  const stopped = new Set<string>();
   let n = 0;
   for (const { r } of todo) {
+    const platform = platformOf(r);
+    if (stopped.has(platform)) continue;
+    if (!fetchers.has(platform)) fetchers.set(platform, await liveFetcher(platform));
+    const fetchLive = fetchers.get(platform);
+    if (!fetchLive) continue;
     try {
-      const repo = await client.getRepo(r.fullName);
-      // GitHub API 会自动跟随改名重定向，返回新名字
+      const info = await fetchLive(r.fullName);
+      // API 会跟随改名重定向，返回新名字
       let key = r.key;
-      if (repo.full_name !== r.fullName) {
-        const rec = await getRecord(r.fullName);
-        if (rec) key = recordKey((await recordRename(rec, repo.full_name)).fullName);
+      if (info.fullName !== r.fullName) {
+        const rec = await getRecord(r.fullName, platform);
+        if (rec) key = recordKey((await recordRename(rec, info.fullName)).fullName, platform);
       }
-      const release = await client.getLatestRelease(repo.full_name).catch(() => null);
       const prev = lives.get(r.key);
-      const latestTag = release?.tag_name ?? null;
       await upsertLive(key, {
         checkedAt: new Date().toISOString(),
-        latestTag,
-        baselineTag: prev?.baselineTag ?? latestTag,
-        pushedAt: repo.pushed_at,
-        archived: repo.archived,
-        stars: repo.stargazers_count,
-        description: repo.description,
-        language: repo.language,
-        topics: repo.topics ?? [],
+        latestTag: info.latestTag,
+        baselineTag: prev?.baselineTag ?? info.latestTag,
+        pushedAt: info.pushedAt,
+        archived: info.archived,
+        stars: info.stars,
+        description: info.description,
+        language: info.language,
+        topics: info.topics,
       });
       n++;
     } catch (e) {
       // 仓库被删除 / 改为私有：记一次检查时间，避免反复请求
       await upsertLive(r.key, { checkedAt: new Date().toISOString() });
-      if (!(e instanceof Error && /404|403/.test(e.message))) break; // 限流等错误：本轮停止
+      if (!(e instanceof Error && /404|403/.test(e.message))) stopped.add(platform);
     }
   }
   return n;
+}
+
+/** 导入其他平台的历史 Star（GitHub 用 importStars） */
+export function importPlatformStars(platform: string, onProgress: (p: ImportProgress) => void): Promise<ImportProgress> {
+  if (platform === DEFAULT_PLATFORM) return importStars(onProgress);
+  return importForgeStars(
+    platform,
+    {
+      enqueue: enqueueRecord,
+      upsertLive: (key, repo) =>
+        upsertLive(key, {
+          pushedAt: repo.pushedAt,
+          archived: repo.archived,
+          stars: repo.stars,
+          description: repo.description,
+          language: repo.language,
+          topics: repo.topics,
+        }),
+    },
+    onProgress,
+  );
 }
 
 /** 用户点"知道了"：不再提示这个版本 */

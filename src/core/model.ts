@@ -126,3 +126,36 @@ export function parseQualifiedName(s: string): { platform: string; fullName: str
   if (i > 0 && !t.slice(0, i).includes('/')) return { platform: t.slice(0, i).toLowerCase(), fullName: t.slice(i + 1) };
   return { platform: DEFAULT_PLATFORM, fullName: t };
 }
+
+const DEFAULT_WEB: Record<string, string> = {
+  github: 'https://github.com',
+  gitee: 'https://gitee.com',
+  gitlab: 'https://gitlab.com',
+};
+
+/** 平台 ID → 网页地址：'github' → https://github.com；'gitlab@git.company.com' → https://git.company.com */
+export function platformWeb(platform: string = DEFAULT_PLATFORM): string {
+  const at = platform.indexOf('@');
+  if (at > 0) return `https://${platform.slice(at + 1)}`;
+  return DEFAULT_WEB[platform] ?? DEFAULT_WEB.github!;
+}
+
+/** 平台 ID → 类型：'gitlab@git.company.com' → 'gitlab' */
+export const platformKind = (platform: string = DEFAULT_PLATFORM): PlatformKind =>
+  (platform.split('@')[0] as PlatformKind) || 'github';
+
+/** 仓库网页地址 */
+export const repoUrl = (rec: { fullName: string; platform?: string }): string => `${platformWeb(rec.platform)}/${rec.fullName}`;
+
+const KIND_LABEL: Record<PlatformKind, string> = { github: 'GitHub', gitee: 'Gitee', gitlab: 'GitLab', gitea: 'Gitea' };
+
+/** 平台显示名：'gitee' → Gitee；'gitlab@git.company.com' → GitLab · git.company.com；'gitea@codeberg.org' → Codeberg */
+export function platformLabel(platform: string = DEFAULT_PLATFORM): string {
+  const kind = platformKind(platform);
+  const at = platform.indexOf('@');
+  if (at < 0) return KIND_LABEL[kind] ?? platform;
+  const host = platform.slice(at + 1);
+  if (host === 'codeberg.org') return 'Codeberg';
+  if (host === 'gitea.com') return 'Gitea';
+  return `${KIND_LABEL[kind] ?? kind} · ${host}`;
+}

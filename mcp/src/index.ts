@@ -17,6 +17,17 @@ import { organizePrompt, parseOrganizeLimit } from './prompt';
 import { collectionStats, findRecord, MAX_LIMIT, searchRecords, toCompactItem, truncateText } from './query';
 import { describeError, StarStore, type Store } from './store';
 import { lastActionAt, needsReview } from '../../src/core/records';
+import { DEFAULT_PLATFORM, parseQualifiedName, platformKind, platformWeb } from '../../src/core/model';
+import { createForgeClient } from '../../src/core/forges';
+import { PLATFORM_DEFAULTS } from '../../src/core/accounts';
+
+/** 匿名读取 Gitee / GitLab / Gitea 公开仓库的 README */
+async function readForgeReadme(platform: string, fullName: string): Promise<string | null> {
+  const kind = platformKind(platform);
+  const web = platformWeb(platform);
+  const client = createForgeClient({ kind, api: PLATFORM_DEFAULTS[kind].api(web), token: '' });
+  return client ? client.getReadmeRaw(fullName).catch(() => null) : null;
+}
 
 const VERSION = '0.2.0';
 const README_DEFAULT_CHARS = 15000;
@@ -168,7 +179,7 @@ server.registerTool(
     title: '读取 README',
     description:
       '读取任意公开仓库（不限于收藏）的 README 原文（markdown），用于了解项目是做什么的。过长会截断，结果里 truncated=true 时说明内容不完整。\n' +
-      'Fetch the raw README markdown of any public GitHub repo. Long READMEs are truncated to max_chars.',
+      'Fetch the raw README markdown of any public repo (GitHub, or gitee:/gitlab:/gitea@host: prefixed). Long READMEs are truncated to max_chars.',
     inputSchema: {
       full_name: fullNameSchema,
       max_chars: z
@@ -183,7 +194,9 @@ server.registerTool(
   },
   ({ full_name, max_chars }) =>
     guard(async () => {
-      const raw = await store.readme(full_name);
+      // 其他平台（gitee:owner/repo 等）：匿名读取公开仓库
+      const q = parseQualifiedName(full_name);
+      const raw = q.platform === DEFAULT_PLATFORM ? await store.readme(full_name) : await readForgeReadme(q.platform, q.fullName);
       if (raw === null) return json({ full_name, found: false, message: '该仓库没有 README，或仓库不存在 / 无权访问。' });
       const t = truncateText(raw, max_chars ?? README_DEFAULT_CHARS);
       return json({
