@@ -28,7 +28,7 @@ const SCAN_KEY = 'forkScan';
 function App() {
   const [, resolvedMode] = useMode();
   useAccent();
-  const [token, setToken] = useState<{ token: string; write: boolean } | null | undefined>(undefined);
+  const [token, setToken] = useState<{ token: string; write: boolean; scope: 'public' | 'all' } | null | undefined>(undefined);
   const [scan, setScan] = useState<ForkScan | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState('');
@@ -41,9 +41,15 @@ function App() {
     void Promise.all([getConfig(), kvGet<ForkScan>(SCAN_KEY)]).then(([cfg, cached]) => {
       const acc = githubAccount(cfg);
       if (cached) setScan(cached);
-      setToken(acc?.forkToken ? { token: acc.forkToken, write: !!acc.forkWrite } : null);
-      // 有令牌、没扫描过（或缓存超过一天）：自动检查一次
-      setAutoRun(!!acc?.forkToken && (!cached || Date.now() - Date.parse(cached.scannedAt) > 24 * 3600_000));
+      // 有 Fork 令牌：含私有 Fork；否则用主令牌看公开的 Fork
+      const t = acc?.forkToken
+        ? { token: acc.forkToken, write: !!acc.forkWrite, scope: 'all' as const }
+        : acc?.token
+          ? { token: acc.token, write: false, scope: 'public' as const }
+          : null;
+      setToken(t);
+      // 没扫描过、范围变了、或缓存超过一天：自动检查一次
+      setAutoRun(!!t && (!cached || cached.scope !== t.scope || Date.now() - Date.parse(cached.scannedAt) > 24 * 3600_000));
     });
     void send<Taxonomy>({ type: 'LIST_TAXONOMY' }).then(setTaxonomy, () => {});
   }, []);
@@ -53,7 +59,7 @@ function App() {
     setError('');
     setProgress({ done: 0, total: 0 });
     try {
-      const s = await scanForks(token.token, (done, total) => setProgress({ done, total }));
+      const s = await scanForks(token.token, token.scope, (done, total) => setProgress({ done, total }));
       setScan(s);
       await kvSet(SCAN_KEY, s);
     } catch (e) {
@@ -112,17 +118,22 @@ function App() {
 
         {!token ? (
           <section class="glass fk-empty">
-            <h3>需要单独授权一次</h3>
-            <p class="muted">
-              列出你的 Fork、和上游对比，需要能读到你的所有仓库。主令牌只授权了笔记仓库，所以 Fork 管理用一个单独的只读令牌，主令牌权限保持最小。
-            </p>
-            <a class="btn primary" href="/options.html#forks">
-              去设置 Fork 令牌 →
+            <h3>先配置 GitHub 令牌</h3>
+            <p class="muted">Fork 管理用设置页里的 GitHub 令牌读取你公开的 Fork，不需要额外授权。</p>
+            <a class="btn primary" href="/options.html">
+              去设置 →
             </a>
           </section>
         ) : (
           <>
             {error && <div class="st-msg bad">检查失败：{error}</div>}
+            {token.scope === 'public' && (
+              <p class="muted small fk-scope">
+                显示的是你公开的 Fork（用主令牌读取，不需要额外授权）。要看私有 Fork、或在这里一键同步上游，可以在
+                <a href="/options.html#forks"> 设置 → Fork 管理 </a>
+                单独授权。
+              </p>
+            )}
             <div class="fk-tiles">
               <button class={`fk-tile glass${group === 'all' ? ' on' : ''}`} onClick={() => setGroup('all')}>
                 <span class="v">{scan?.items.length ?? '–'}</span>

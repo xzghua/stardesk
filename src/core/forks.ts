@@ -1,8 +1,9 @@
 /**
  * Fork 管理（GitHub）：列出我名下的 fork，和上游对比领先 / 落后多少提交，分组展示。
  *
- * 需要单独的 Fork 令牌（能读到自己的全部仓库）：主令牌只授权了笔记仓库。
- * 默认只读：「同步上游」跳转到 GitHub 页面操作；令牌有 Contents 写权限时可以在插件里一键同步。
+ * 公开的 Fork：直接用主令牌（公开仓库任何令牌都能读），不用额外授权。
+ * 私有 Fork / 一键同步上游：需要单独的 Fork 令牌 —— GitHub 细粒度令牌的仓库权限对选中的仓库一视同仁，
+ * 如果把主令牌放大到「全部仓库」，它就能改你所有仓库，所以分开。
  */
 import { GitHubClient } from './github-api';
 
@@ -22,6 +23,8 @@ export interface ForkInfo {
 export interface ForkScan {
   scannedAt: string;
   login: string;
+  /** public：只扫了公开的 Fork（用主令牌）；all：含私有（用 Fork 令牌） */
+  scope?: 'public' | 'all';
   items: ForkInfo[];
 }
 
@@ -44,12 +47,16 @@ export function groupOf(f: ForkInfo): ForkGroup {
 }
 
 /** 扫描我名下的全部 fork（每个 fork 2 个请求：仓库详情 + 对比） */
-export async function scanForks(token: string, onProgress?: (done: number, total: number) => void): Promise<ForkScan> {
+export async function scanForks(
+  token: string,
+  scope: 'public' | 'all',
+  onProgress?: (done: number, total: number) => void,
+): Promise<ForkScan> {
   const client = new GitHubClient(token);
   const { login } = await client.getUser();
   const forks: { full_name: string; default_branch: string; private: boolean; pushed_at: string | null }[] = [];
   for (let page = 1; page < 50; page++) {
-    const { items, hasNext } = await client.listMyRepos(page);
+    const { items, hasNext } = scope === 'all' ? await client.listMyRepos(page) : await client.listUserRepos(login, page);
     forks.push(...items.filter((r) => r.fork));
     if (!hasNext) break;
   }
@@ -85,7 +92,7 @@ export async function scanForks(token: string, onProgress?: (done: number, total
       )),
     );
   }
-  return { scannedAt: new Date().toISOString(), login, items };
+  return { scannedAt: new Date().toISOString(), login, scope, items };
 }
 
 /** GitHub 网页上同步 fork 的位置（fork 首页有「Sync fork」按钮） */

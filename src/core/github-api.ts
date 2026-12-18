@@ -206,6 +206,14 @@ export class GitHubClient {
     return { items, hasNext: /rel="next"/.test(res.headers.get('link') ?? '') };
   }
 
+  /** 某个用户的公开仓库（任何令牌都能读，主令牌就够） */
+  async listUserRepos(login: string, page: number): Promise<{ items: ApiRepo[]; hasNext: boolean }> {
+    const res = await this.req(`/users/${encodeURIComponent(login)}/repos?type=owner&sort=pushed&per_page=100&page=${page}`);
+    if (!res.ok) throw await toError(res);
+    const items = (await res.json()) as ApiRepo[];
+    return { items, hasNext: /rel="next"/.test(res.headers.get('link') ?? '') };
+  }
+
   /** base...head 的提交数差（跨 fork：head / base 写成 owner:branch） */
   async compareCounts(fullName: string, base: string, head: string): Promise<{ ahead: number; behind: number }> {
     const c = await this.json<{ ahead_by: number; behind_by: number }>(

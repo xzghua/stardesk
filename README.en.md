@@ -56,7 +56,7 @@ You star hundreds of repos. A few weeks later: *what was this for, and why did I
 - ⌨ **Keyboard first**: `/` search · `j` `k` move · `o` open · `e` edit · `s` star · `v` switch layout
 - 🔍 Type `gs` + space in the address bar to search your stars
 - 🌐 **Multi-platform**: notes on Gitee / GitLab / Gitea repo pages, star popups, history import, filter by platform
-- ⑂ **Fork management**: see how far each of your forks is ahead of / behind upstream, grouped (own changes · behind · untouched · upstream archived); separate read-only token, optional one-click sync
+- ⑂ **Fork management**: see how far each of your forks is ahead of / behind upstream, grouped (own changes · behind · untouched · upstream archived); public forks use your main token, a separate token is only needed for private forks or one-click sync
 
 ### 🎨 8 full-page layouts × 7 color palettes × light/dark
 

@@ -646,9 +646,10 @@ export function ForkSection({ cfg }: { cfg: AccountsConfig }) {
 
   return (
     <section class="st-card glass-panel" id="forks">
-      <h3>⑂ Fork 管理（可选）</h3>
+      <h3>⑂ Fork 管理 · 私有 Fork 与一键同步（可选）</h3>
       <p class="muted small" style="margin:0 0 10px">
-        列出 Fork、和上游对比需要能读到你的所有仓库；主令牌只授权了笔记仓库，所以 Fork 管理单独授权，主令牌权限保持最小。
+        公开的 Fork 直接用上面的 GitHub 令牌就能看，不需要这里。只有想看<b>私有 Fork</b>、或在插件里<b>一键同步上游</b>时才需要单独授权：
+        GitHub 令牌的仓库权限对选中的仓库一视同仁，把主令牌放大到「全部仓库」就等于让它能改你所有仓库，所以分开。
       </p>
       <div class="radio">
         <label class={write ? '' : 'on'}>

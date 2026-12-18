@@ -29,3 +29,4 @@
 @media (max-width: 900px) { .fk-row { grid-template-columns: 1fr; } .fk-acts { justify-content: flex-start; } }
 .fk-app .st-msg { padding: 10px 14px; border-radius: 12px; font-size: 13px; margin-bottom: 12px; }
 .fk-app .st-msg.bad { background: color-mix(in srgb, var(--fgColor-danger) 12%, transparent); color: var(--fgColor-danger); }
+.fk-scope { margin: 0 0 12px; }
