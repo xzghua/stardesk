@@ -18,6 +18,7 @@ import {
 } from '@/core/accounts';
 import { db } from '@/core/db';
 import { originPattern } from '@/core/forge-scripts';
+import { forkTokenUrl } from '@/core/forks';
 import { createForgeClient } from '@/core/forges';
 import { GitHubClient } from '@/core/github-api';
 import { send } from '@/core/messages';
@@ -594,5 +595,105 @@ function AddStoreForm({ cfg, onDone }: { cfg: AccountsConfig; onDone: () => void
       </div>
       {error && <p class={`small ${error.startsWith('已添加') ? 'warn' : 'bad'}`}>{error}</p>}
     </div>
+  );
+}
+
+// ───────────────────────── Fork 管理（可选） ─────────────────────────
+
+export function ForkSection({ cfg }: { cfg: AccountsConfig }) {
+  const gh = cfg.accounts.find((a) => a.id === DEFAULT_PLATFORM);
+  const [write, setWrite] = useState(!!gh?.forkWrite);
+  const [token, setToken] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const save = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const t = token.trim() || gh?.forkToken || '';
+      if (!t) throw new Error('请先填写令牌');
+      const client = new GitHubClient(t);
+      const user = await client.getUser();
+      const page = await client.listMyRepos(1);
+      const forks = page.items.filter((r) => r.fork).length;
+      const base: Account = gh ?? {
+        id: DEFAULT_PLATFORM,
+        kind: 'github',
+        label: 'GitHub',
+        web: 'https://github.com',
+        api: 'https://api.github.com',
+        token: '',
+        storeId: LOCAL_STORE_ID,
+      };
+      const next: Account = { ...base, login: base.login ?? user.login, forkToken: t, forkWrite: write };
+      await saveConfig({ ...cfg, accounts: [next, ...cfg.accounts.filter((a) => a.id !== DEFAULT_PLATFORM)] });
+      setToken('');
+      setMsg({ ok: true, text: `已保存 · @${user.login}，能读到 ${page.items.length}${page.hasNext ? '+' : ''} 个仓库（第一页里有 ${forks} 个 Fork）。如果数量明显偏少，令牌的 Repository access 要选 All repositories。` });
+    } catch (e) {
+      setMsg({ ok: false, text: errMsg(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!gh) return;
+    const { forkToken: _t, forkWrite: _w, ...rest } = gh;
+    await saveConfig({ ...cfg, accounts: cfg.accounts.map((a) => (a.id === DEFAULT_PLATFORM ? rest : a)) });
+    setMsg({ ok: true, text: '已移除 Fork 令牌' });
+  };
+
+  return (
+    <section class="st-card glass-panel" id="forks">
+      <h3>⑂ Fork 管理（可选）</h3>
+      <p class="muted small" style="margin:0 0 10px">
+        列出 Fork、和上游对比需要能读到你的所有仓库；主令牌只授权了笔记仓库，所以 Fork 管理单独授权，主令牌权限保持最小。
+      </p>
+      <div class="radio">
+        <label class={write ? '' : 'on'}>
+          <input type="radio" checked={!write} onChange={() => setWrite(false)} />
+          <span>
+            <b>只读（推荐）</b>
+            <small>Repository access 选 All repositories；Contents：Read-only。可以看 Fork 状态，「同步上游」会跳转到 GitHub 页面上操作</small>
+          </span>
+        </label>
+        <label class={write ? 'on' : ''}>
+          <input type="radio" checked={write} onChange={() => setWrite(true)} />
+          <span>
+            <b>读写</b>
+            <small>Contents：Read and write。可以在插件里一键「同步上游」</small>
+          </span>
+        </label>
+      </div>
+      <div class="fld">
+        <div class="field-label">
+          Fork 令牌{gh?.forkToken ? `（已保存 …${gh.forkToken.slice(-4)}，留空则沿用）` : ''}
+        </div>
+        <input class="text" style="-webkit-text-security:disc" autocomplete="off" value={token} onInput={(e) => setToken(e.currentTarget.value)} />
+        <div class="muted small">
+          <a href={forkTokenUrl(write)} target="_blank" rel="noopener noreferrer">
+            去生成令牌 ↗
+          </a>{' '}
+          令牌只存在本机。
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" disabled={busy} onClick={() => void save()}>
+          {busy ? '检测中…' : '检测并保存'}
+        </button>
+        {gh?.forkToken && (
+          <>
+            <a class="btn" href="/forks.html">
+              打开我的 Fork →
+            </a>
+            <button class="btn ghost" onClick={() => void remove()}>
+              移除令牌
+            </button>
+          </>
+        )}
+      </div>
+      {msg && <p class={`small ${msg.ok ? 'ok' : 'bad'}`}>{msg.text}</p>}
+    </section>
   );
 }

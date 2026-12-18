@@ -25,6 +25,13 @@ export interface Account {
   login?: string;
   /** 这个平台的笔记存到哪个存储位置（Store.id 或 LOCAL_STORE_ID） */
   storeId: string;
+  /**
+   * Fork 管理用的单独令牌（目前只有 GitHub）：需要能读到自己的全部仓库，
+   * 主令牌只授权了笔记仓库，所以分开授权，主令牌权限保持最小。
+   */
+  forkToken?: string;
+  /** Fork 令牌有 Contents 写权限：可以在插件里一键同步上游；否则跳转网页操作 */
+  forkWrite?: boolean;
 }
 
 export interface RemoteStore {

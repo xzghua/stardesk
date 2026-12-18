@@ -23,7 +23,7 @@ import '@/ui/pages.css';
 import { widgetCss } from '@/ui/widget-css';
 import { testConnection, newRepoUrl, newTokenUrl, type Check } from './connection';
 import { ImportPanel } from './ImportPanel';
-import { ForgeAccounts, StoresSection, storeText, useConfig } from './Platforms';
+import { ForgeAccounts, ForkSection, StoresSection, storeText, useConfig } from './Platforms';
 import { PlatformBadge } from '@/ui/PlatformBadge';
 import './options.css';
 
@@ -383,6 +383,7 @@ function SettingsView({ settings, onRerun, onChange }: { settings: Settings | nu
       </section>
 
       {cfg && <StoresSection cfg={cfg} />}
+      {cfg && <ForkSection cfg={cfg} />}
 
       <section class="st-card glass-panel">
         <h3>🔄 同步</h3>

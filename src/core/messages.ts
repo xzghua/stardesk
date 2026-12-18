@@ -20,6 +20,8 @@ export type Request =
   | { type: 'FORGE_HELLO' }
   /** 其他平台的页面：Star 状态变了（页面上看到服务器确认后的按钮状态） → RepoRecord | null */
   | { type: 'PAGE_STAR'; platform: string; fullName: string; starred: boolean }
+  /** Fork 管理页：给 fork 写笔记（笔记记在上游仓库的记录上，并关联这个 fork） */
+  | { type: 'SAVE_FORK_NOTE'; source: string; fork: string; note: string; category: string; tags: string[] }
   /** 导入某个平台的历史 Star（GitHub 走设置页原来的流程） */
   | { type: 'IMPORT_STARS'; platform: string }
   /** stars 列表页：整个收藏的统计 → StarsOverview */

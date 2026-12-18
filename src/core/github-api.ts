@@ -23,7 +23,8 @@ export interface ApiRepo {
   default_branch: string;
   archived: boolean;
   pushed_at: string | null;
-  parent?: { full_name: string };
+  parent?: { full_name: string; default_branch: string; archived: boolean; stargazers_count: number; description: string | null };
+  html_url?: string;
   permissions?: { push?: boolean; admin?: boolean; pull?: boolean };
 }
 
@@ -197,6 +198,27 @@ export class GitHubClient {
   }
 
   /** Star / 取消 Star（需要令牌有 Starring: Read and write 权限） */
+  /** 我名下的仓库（含 fork 标记；不含 parent，要单独 getRepo） */
+  async listMyRepos(page: number): Promise<{ items: ApiRepo[]; hasNext: boolean }> {
+    const res = await this.req(`/user/repos?affiliation=owner&sort=pushed&per_page=100&page=${page}`);
+    if (!res.ok) throw await toError(res);
+    const items = (await res.json()) as ApiRepo[];
+    return { items, hasNext: /rel="next"/.test(res.headers.get('link') ?? '') };
+  }
+
+  /** base...head 的提交数差（跨 fork：head / base 写成 owner:branch） */
+  async compareCounts(fullName: string, base: string, head: string): Promise<{ ahead: number; behind: number }> {
+    const c = await this.json<{ ahead_by: number; behind_by: number }>(
+      `/repos/${fullName}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}?per_page=1`,
+    );
+    return { ahead: c.ahead_by, behind: c.behind_by };
+  }
+
+  /** 把上游的更新合并到 fork 的分支（需要 Contents 写权限）；有冲突时 GitHub 返回 409 */
+  async mergeUpstream(fullName: string, branch: string): Promise<{ message: string }> {
+    return this.json(`/repos/${fullName}/merge-upstream`, { method: 'POST', body: JSON.stringify({ branch }) });
+  }
+
   async setStarred(fullName: string, starred: boolean): Promise<void> {
     const res = await this.req(`/user/starred/${fullName}`, { method: starred ? 'PUT' : 'DELETE', headers: { 'Content-Length': '0' } });
     if (!res.ok && res.status !== 304) throw await toError(res);

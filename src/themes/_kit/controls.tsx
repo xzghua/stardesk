@@ -97,6 +97,10 @@ export function ActionButtons({ labels = true }: { labels?: boolean }) {
         <IconSync size={14} />
         {labels && <span class="sync-text">{sync.text}</span>}
       </button>
+      <a class={`btn${labels ? '' : ' icon-only'}`} href="/forks.html" title="我的 Fork：和上游的差异、同步上游">
+        <span style="font-weight:700">⑂</span>
+        {labels && <span>Fork</span>}
+      </a>
       <a class="btn icon-only" href="/options.html" title="设置：同步、导入导出、界面偏好、AI 整理">
         <IconSettings size={15} />
       </a>

@@ -157,6 +157,15 @@ async function handle(msg: Request, tabId: number | undefined, tabUrl: string | 
       await commit(rec);
       return rec;
     }
+    case 'SAVE_FORK_NOTE': {
+      const prev = await getRecord(msg.source);
+      // 还没关联这个 fork：先记一次 fork（状态、动作），再写入用户填的笔记
+      const linked = prev?.forkFullName?.toLowerCase() === msg.fork.toLowerCase() ? prev : applyFork(prev, msg.source, msg.fork, {}, now());
+      const rec = applyNote(linked, msg.source, { note: msg.note, category: msg.category, tags: msg.tags }, now());
+      await commit(rec);
+      if (!rec.snapshot) void collectMeta(rec.fullName, tabId);
+      return rec;
+    }
     case 'IMPORT_STARS':
       return importPlatformStars(msg.platform, () => {});
     case 'OPEN_DASHBOARD':
