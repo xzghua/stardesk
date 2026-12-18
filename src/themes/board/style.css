@@ -1,0 +1,8 @@
+.bd-app { padding: 20px 24px 40px; }
+.bd-app .topbar, .bd-app .toolbar { margin-bottom: 12px; }
+.bd-tags { margin: 0 4px 10px; }
+.bd-app .theme-kanban { padding-bottom: 16px; }
+.bd-app .tk-col { flex-basis: 300px; max-height: calc(100vh - 260px); }
+.seg-mini { display: inline-flex; height: 34px; padding: 2px; gap: 2px; border: 1px solid var(--borderColor-default); border-radius: 10px; background: var(--bgColor-muted); }
+.seg-mini button { border: 0; border-radius: 8px; padding: 0 12px; background: transparent; color: var(--fgColor-muted); cursor: pointer; font-size: 13px; }
+.seg-mini button.on { background: var(--bgColor-default); color: var(--gsn-accent-fg); font-weight: 600; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12), 0 0 0 1px var(--borderColor-default); }

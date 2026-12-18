@@ -1,0 +1,126 @@
+/* 插件自带页面（设置页、列表页）：定义与 GitHub Primer 同名的变量，组件样式可以复用 */
+:root {
+  color-scheme: light;
+  --bgColor-default: #ffffff;
+  --bgColor-muted: #f6f8fa;
+  --bgColor-accent-muted: #ddf4ff;
+  --fgColor-default: #1f2328;
+  --fgColor-muted: #59636e;
+  --fgColor-accent: #0969da;
+  --fgColor-danger: #d1242f;
+  --fgColor-success: #1a7f37;
+  --fgColor-attention: #9a6700;
+  --borderColor-default: #d1d9e0;
+  --borderColor-accent-muted: #54aeff66;
+  --button-default-bgColor-rest: #f6f8fa;
+  --button-default-borderColor-rest: #d1d9e0;
+  --button-default-fgColor-rest: #25292e;
+  --button-primary-bgColor-rest: #1f883d;
+  --button-primary-borderColor-rest: #1f883d;
+  --button-primary-fgColor-rest: #ffffff;
+  --focus-outlineColor: #0969da;
+}
+:root[data-mode='dark'] {
+    color-scheme: dark;
+    --bgColor-default: #0d1117;
+    --bgColor-muted: #151b23;
+    --bgColor-accent-muted: #388bfd1a;
+    --fgColor-default: #f0f6fc;
+    --fgColor-muted: #9198a1;
+    --fgColor-accent: #4493f8;
+    --fgColor-danger: #f85149;
+    --fgColor-success: #3fb950;
+    --fgColor-attention: #d29922;
+    --borderColor-default: #3d444d;
+    --borderColor-accent-muted: #4493f866;
+    --button-default-bgColor-rest: #212830;
+    --button-default-borderColor-rest: #3d444d;
+    --button-default-fgColor-rest: #f0f6fc;
+    --button-primary-bgColor-rest: #238636;
+    --button-primary-borderColor-rest: #238636;
+    --focus-outlineColor: #1f6feb;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 600px at 8% -10%, var(--gsn-glow-1) 0, transparent 60%),
+    radial-gradient(900px 500px at 105% 0%, var(--gsn-glow-2) 0, transparent 55%),
+    var(--bgColor-default);
+  background-attachment: fixed;
+  color: var(--fgColor-default);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+a { color: var(--fgColor-accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 16px; margin: 24px 0 8px; }
+code { font-size: 12px; padding: 1px 4px; border-radius: 4px; background: var(--bgColor-muted); }
+.ok { color: var(--fgColor-success); }
+.bad { color: var(--fgColor-danger); }
+.muted { color: var(--fgColor-muted); }
+.panel { border: 1px solid var(--borderColor-default); border-radius: 6px; padding: 16px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.glass-panel {
+  background: color-mix(in srgb, var(--bgColor-default) 80%, transparent);
+  backdrop-filter: blur(12px);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--gsn-accent) 8%, transparent);
+}
+
+/* ───────── 扩展页面通用控件 ───────── */
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; text-decoration: none; font-size: 13px; border-radius: 10px; }
+.btn:hover { text-decoration: none; }
+.btn .icon { flex: none; }
+.btn.icon-only { width: 32px; padding: 0; justify-content: center; color: var(--fgColor-muted); }
+.btn.icon-only:hover { color: var(--gsn-accent-fg); }
+.icon { display: inline-block; vertical-align: middle; flex: none; }
+.emoji { font-size: 15px; line-height: 1; }
+
+/* 明暗模式分段开关 */
+.mode-seg { display: inline-flex; align-items: center; height: 32px; padding: 2px; gap: 2px; border: 1px solid var(--borderColor-default); border-radius: 10px; background: var(--bgColor-muted); }
+.mode-seg button { width: 28px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--fgColor-muted); cursor: pointer; }
+.mode-seg button:hover { color: var(--fgColor-default); }
+.mode-seg button.on { background: var(--bgColor-default); color: var(--gsn-accent-fg); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15), 0 0 0 1px var(--borderColor-default); }
+
+/* 自绘下拉框 */
+.sel { position: relative; }
+.sel-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 10px 0 12px;
+  border: 1px solid var(--borderColor-default); border-radius: 10px;
+  background: var(--bgColor-default); color: var(--fgColor-default);
+  font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap;
+  transition: border-color .15s, box-shadow .15s;
+}
+.sel-btn:hover { border-color: var(--gsn-accent-border); }
+.sel-btn:focus-visible, .sel.open .sel-btn { outline: none; border-color: var(--gsn-accent); box-shadow: 0 0 0 3px var(--gsn-accent-soft); }
+.sel-prefix { display: inline-flex; color: var(--fgColor-muted); }
+.sel-chev { color: var(--fgColor-muted); transition: transform .15s; }
+.sel.open .sel-chev { transform: rotate(180deg); }
+.sel-pop {
+  position: absolute; top: calc(100% + 6px); z-index: 30; min-width: 100%; padding: 5px;
+  background: var(--bgColor-default); border: 1px solid var(--borderColor-default); border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08);
+  animation: sel-in .12s ease-out;
+}
+[data-mode='dark'] .sel-pop { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); }
+.sel-pop.left { left: 0; }
+.sel-pop.right { right: 0; }
+@keyframes sel-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.sel-opt { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+.sel-opt.active { background: var(--gsn-accent-soft); }
+.sel-opt.on { color: var(--gsn-accent-fg); font-weight: 600; }
+.sel-opt-icon { width: 20px; display: grid; place-items: center; }
+.sel-opt-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.sel-opt-hint { font-size: 11px; font-weight: 400; color: var(--fgColor-muted); white-space: normal; line-height: 1.4; }
+.sel-check { margin-left: auto; color: var(--gsn-accent-fg); }
+
+/* 主题共享元素 */
+.t-name { font-weight: 600; color: var(--gsn-accent-fg); }
+.t-owner { font-weight: 400; color: var(--fgColor-muted); }
+.t-lang { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
+.t-note { font-size: 14px; white-space: pre-wrap; word-break: break-word; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.t-note.empty { color: var(--fgColor-attention); font-size: 13px; }
+.t-ver { white-space: nowrap; }

@@ -1,0 +1,26 @@
+.gl-app { max-width: 1400px; margin: 0 auto; padding: 0 24px 60px; }
+.gl-head { display: flex; align-items: center; gap: 16px; padding: 18px 0 12px; }
+.gl-head .search { max-width: 420px; }
+.gl-actions { margin-left: auto; display: flex; gap: 6px; }
+.gl-tabs { display: flex; gap: 4px; overflow-x: auto; padding: 6px 0 16px; position: sticky; top: 0; z-index: 5; background: linear-gradient(var(--bgColor-default) 70%, transparent); }
+.gl-tabs button { flex: none; border: 0; background: transparent; padding: 8px 14px; border-radius: 999px; font-size: 14px; color: var(--fgColor-muted); cursor: pointer; white-space: nowrap; }
+.gl-tabs button span { font-size: 12px; opacity: .7; margin-left: 2px; }
+.gl-tabs button:hover { color: var(--fgColor-default); background: var(--bgColor-muted); }
+.gl-tabs button.on { background: var(--gsn-grad); color: var(--gsn-on-accent); font-weight: 600; }
+.gl-grid { columns: 4 300px; column-gap: 16px; }
+.gl-card { break-inside: avoid; margin-bottom: 16px; border-radius: 18px; overflow: hidden; cursor: pointer; background: var(--bgColor-default); border: 1px solid var(--borderColor-default); transition: transform .2s, box-shadow .2s; }
+.gl-card:hover { transform: translateY(-3px); box-shadow: 0 20px 44px color-mix(in srgb, var(--gsn-accent) 16%, transparent); }
+.gl-card.sel { box-shadow: 0 0 0 3px var(--gsn-accent); }
+.gl-cover { position: relative; aspect-ratio: 2 / 1; background: var(--gsn-accent-soft); overflow: hidden; }
+.gl-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+[data-mode='dark'] .gl-cover img { opacity: .9; }
+.gl-flag { position: absolute; top: 10px; right: 10px; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--fgColor-success); color: #fff; }
+.gl-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+.gl-name { display: flex; align-items: baseline; gap: 4px; font-size: 14px; }
+.gl-stars { margin-left: auto; font-size: 12px; color: var(--fgColor-muted); }
+.gl-note { font-size: 14px; line-height: 1.55; }
+.gl-note.empty { color: var(--fgColor-attention); font-size: 13px; }
+.gl-tags { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.gl-ver { margin-left: auto; font-size: 12px; color: var(--fgColor-muted); }
+.gl-filters { margin: -6px 0 14px; position: relative; z-index: 6; }
+.gl-cover img.fallback { object-fit: contain; padding: 18%; background: var(--gsn-grad); }

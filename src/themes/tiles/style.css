@@ -1,0 +1,37 @@
+.ti-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.ti-card {
+  --r: 18px;
+  position: relative; overflow: hidden; display: flex; flex-direction: column; cursor: pointer;
+  border-radius: var(--r); border: 1px solid var(--borderColor-default); background: var(--bgColor-default);
+  transition: transform .18s, box-shadow .18s, border-color .18s;
+}
+.ti-card:hover { transform: translateY(-3px); border-color: var(--gsn-accent-border); box-shadow: 0 18px 40px color-mix(in srgb, var(--gsn-accent) 14%, transparent); }
+.ti-card.sel { border-color: var(--gsn-accent); box-shadow: 0 0 0 2px var(--gsn-accent-soft), 0 18px 40px color-mix(in srgb, var(--gsn-accent) 14%, transparent); }
+.ti-card.dim { opacity: .6; }
+/* 头像放大模糊后铺在卡片顶部，形成和头像同色的色晕 */
+.ti-glow {
+  position: absolute; inset: -30px -30px auto -30px; height: 140px; background-size: cover; background-position: center;
+  filter: blur(34px) saturate(1.6); opacity: .28;
+  -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent);
+  pointer-events: none;
+}
+[data-mode='dark'] .ti-glow { opacity: .22; }
+.ti-head { position: relative; display: flex; align-items: flex-start; gap: 12px; min-height: 64px; }
+/* 头像贴在左上角：外侧圆角与卡片一致，内侧圆角形成"嵌入"感 */
+.ti-avatar {
+  width: 64px; height: 64px; flex: none; object-fit: cover; display: block;
+  border-radius: calc(var(--r) - 1px) 0 18px 0;
+  background: var(--bgColor-muted);
+  box-shadow: 1px 1px 0 var(--borderColor-default);
+}
+.ti-title { min-width: 0; padding-top: 12px; flex: 1; }
+.ti-owner { font-size: 12px; color: var(--fgColor-muted); line-height: 1.2; }
+.ti-name { font-size: 16px; font-weight: 700; color: var(--fgColor-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ti-stars { padding: 14px 14px 0 0; font-size: 12px; color: var(--fgColor-muted); white-space: nowrap; }
+.ti-body { position: relative; padding: 10px 16px 0; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.ti-note { font-size: 14px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ti-note.empty { color: var(--fgColor-attention); font-size: 13px; }
+.ti-desc { font-size: 12px; color: var(--fgColor-muted); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.ti-desc:empty { display: none; }
+.ti-tags { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.ti-foot { position: relative; display: flex; gap: 10px; align-items: center; padding: 10px 16px 12px; margin-top: 8px; font-size: 12px; color: var(--fgColor-muted); border-top: 1px dashed color-mix(in srgb, var(--borderColor-default) 70%, transparent); }

@@ -1,0 +1,30 @@
+{
+  "name": "github-star-notes",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "StarDesk · GitHub Star 管家：Star 时记下为什么收藏，再次打开项目直接看到自己的笔记",
+  "license": "MIT",
+  "scripts": {
+    "dev": "wxt",
+    "dev:edge": "wxt -b edge",
+    "build": "wxt build",
+    "build:edge": "wxt build -b edge",
+    "zip": "wxt zip",
+    "zip:edge": "wxt zip -b edge",
+    "compile": "tsc --noEmit",
+    "test": "vitest run",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "dexie": "^4.4.7",
+    "dompurify": "^3.5.1",
+    "fflate": "^0.8.4",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wxt": "^0.21.5"
+  }
+}

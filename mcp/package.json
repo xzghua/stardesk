@@ -1,0 +1,30 @@
+{
+  "name": "stardesk-mcp",
+  "version": "0.3.0",
+  "description": "StarDesk的 MCP 服务：让本地 AI 助手搜索、整理你的 Star 收藏（描述、分类、标签）。",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "stardesk-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outfile=dist/index.js --banner:js='#!/usr/bin/env node'",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "fflate": "^0.8.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
