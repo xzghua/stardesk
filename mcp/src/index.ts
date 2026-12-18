@@ -21,7 +21,8 @@ import { lastActionAt, needsReview } from '../../src/core/records';
 const VERSION = '0.2.0';
 const README_DEFAULT_CHARS = 15000;
 const README_MAX_CHARS = 60000;
-const FULL_NAME_RE = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
+// owner/repo；其他平台带前缀，如 gitee:owner/repo、gitlab@git.company.com:group/sub/repo
+const FULL_NAME_RE = /^(?:[a-z0-9@._-]+:)?[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)+$/;
 
 const configError = (message: string): never => {
   console.error(`[stardesk-mcp] 配置错误：\n${message}`);
@@ -72,7 +73,7 @@ const fullNameSchema = z
   .string()
   .trim()
   .regex(FULL_NAME_RE, '格式应为 owner/repo')
-  .describe('仓库全名 owner/repo，如 "vercel/next.js"');
+  .describe('仓库全名 owner/repo，如 "vercel/next.js"；GitHub 以外的平台带前缀，如 "gitee:dromara/hutool"（以 search_stars 返回的 full_name 为准）');
 
 const server = new McpServer(
   { name: 'stardesk', version: VERSION },

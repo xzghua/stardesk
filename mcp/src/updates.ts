@@ -3,8 +3,8 @@
  * 写入规则见 src/core/agent.ts（不覆盖用户亲手写的描述 / 分类，标签合并）。
  */
 import { applyAgentUpdate, type AgentUpdate, type AgentUpdateResult } from '../../src/core/agent';
-import { recordKey, type RepoRecord } from '../../src/core/model';
-import { repoFilePath } from '../../src/core/paths';
+import { parseQualifiedName, recordKey, type RepoRecord } from '../../src/core/model';
+import { recordFilePath } from '../../src/core/paths';
 import { buildReadme } from '../../src/core/readme';
 import { serializeRecord } from '../../src/core/records';
 
@@ -33,18 +33,23 @@ export function planUpdates(
   now: string,
   overwrite = false,
 ): UpdatePlan {
-  const byKey = new Map(records.map((r) => [recordKey(r.fullName), r]));
+  const byKey = new Map(records.map((r) => [recordKey(r.fullName, r.platform), r]));
   const changedKeys = new Set<string>();
   const results: UpdateItemResult[] = [];
 
   // 改名前的旧名 → 现在的 key（AI 可能还在用旧名）
   const aliases = new Map<string, string>();
   for (const r of records) {
-    for (const n of r.formerNames ?? []) if (!aliases.has(recordKey(n))) aliases.set(recordKey(n), recordKey(r.fullName));
+    for (const n of r.formerNames ?? []) {
+      const k = recordKey(n, r.platform);
+      if (!aliases.has(k)) aliases.set(k, recordKey(r.fullName, r.platform));
+    }
   }
 
   for (const u of updates) {
-    let key = recordKey(u.fullName.trim());
+    // "gitee:owner/repo" → recordKey('owner/repo', 'gitee')
+    const q = parseQualifiedName(u.fullName);
+    let key = recordKey(q.fullName, q.platform);
     if (!byKey.has(key)) key = aliases.get(key) ?? key;
     const res = applyAgentUpdate(byKey.get(key), { ...u, fullName: u.fullName.trim() }, now, overwrite);
     const item: UpdateItemResult = { full_name: res.fullName, status: res.status, skipped: res.skipped };
@@ -65,7 +70,7 @@ export function planUpdates(
 /** 一次提交要写入的文件：变化的记录 + 重新生成的 README */
 export function commitFilesFor(plan: UpdatePlan, now: string): { path: string; content: string }[] {
   return [
-    ...plan.changed.map((r) => ({ path: repoFilePath(r.fullName), content: serializeRecord(r) })),
+    ...plan.changed.map((r) => ({ path: recordFilePath(r), content: serializeRecord(r) })),
     { path: 'README.md', content: buildReadme(plan.all, now) },
   ];
 }

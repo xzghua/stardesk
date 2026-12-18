@@ -7,6 +7,18 @@ export type RepoStatus = 'starred' | 'unstarred' | 'forked';
 
 export type NoteAuthor = 'user' | 'agent';
 
+/** 代码托管平台类型 */
+export type PlatformKind = 'github' | 'gitee' | 'gitlab' | 'gitea';
+
+/**
+ * 平台 ID（记录属于哪个平台账号）。
+ * - 'github'：github.com（默认，兼容旧数据）
+ * - 'gitee'：gitee.com
+ * - 'gitlab' / 'gitlab@git.company.com'：gitlab.com / 自建 GitLab
+ * - 'gitea@codeberg.org'：Gitea / Forgejo 实例
+ */
+export const DEFAULT_PLATFORM = 'github';
+
 export interface RepoAction {
   type: 'star' | 'unstar' | 'fork' | 'rename';
   /** ISO 时间 */
@@ -42,6 +54,8 @@ export interface RepoSnapshot {
 /** 笔记仓库 repos/{owner}__{repo}.json 的内容 */
 export interface RepoRecord {
   schema: number;
+  /** 属于哪个平台（平台 ID，见 DEFAULT_PLATFORM）；旧数据没有这个字段，视为 github */
+  platform: string;
   /** GitHub 仓库数字 ID，改名后不变；元数据采集完成前为 null */
   repoId: number | null;
   fullName: string;
@@ -76,7 +90,12 @@ export interface Settings {
   storeRepo: string;
 }
 
-export const recordKey = (fullName: string): string => fullName.toLowerCase();
+/**
+ * 本地主键。GitHub 的记录保持旧格式（owner/repo 小写），其他平台加平台前缀，
+ * 这样旧数据不需要迁移。
+ */
+export const recordKey = (fullName: string, platform: string = DEFAULT_PLATFORM): string =>
+  platform === DEFAULT_PLATFORM ? fullName.toLowerCase() : `${platform.toLowerCase()}:${fullName.toLowerCase()}`;
 
 /**
  * 仓库最新状态（仅本地缓存，不同步到笔记仓库）：用于新版本提醒和健康度。
@@ -95,3 +114,15 @@ export interface RepoLive {
 }
 
 export const UNCATEGORIZED = '未分类';
+
+/** 带平台前缀的名字（GitHub 不带）："vercel/next.js"、"gitee:dromara/hutool"。供 MCP / 导出 / 搜索使用 */
+export const qualifiedName = (rec: { fullName: string; platform?: string }): string =>
+  !rec.platform || rec.platform === DEFAULT_PLATFORM ? rec.fullName : `${rec.platform}:${rec.fullName}`;
+
+/** qualifiedName 的逆运算 */
+export function parseQualifiedName(s: string): { platform: string; fullName: string } {
+  const t = s.trim();
+  const i = t.indexOf(':');
+  if (i > 0 && !t.slice(0, i).includes('/')) return { platform: t.slice(0, i).toLowerCase(), fullName: t.slice(i + 1) };
+  return { platform: DEFAULT_PLATFORM, fullName: t };
+}

@@ -7,7 +7,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { GitHubClient, GitHubError } from './github-api';
 import type { RepoRecord } from './model';
-import { fullNameFromFilePath } from './paths';
+import { isRecordFilePath } from './paths';
 import { parseRemoteRecord } from './records';
 
 export interface StoreRef {
@@ -69,7 +69,7 @@ export async function readAllRecords(client: GitHubClient, ref: StoreRef, head: 
   for (const [name, bytes] of Object.entries(unzipSync(zip))) {
     // zip 内路径形如 "<owner>-<repo>-<sha>/repos/a__b.json"
     const path = name.slice(name.indexOf('/') + 1);
-    if (!fullNameFromFilePath(path)) continue;
+    if (!isRecordFilePath(path)) continue;
     const rec = parseRemoteRecord(strFromU8(bytes));
     if (rec) out.push(rec);
   }
@@ -88,7 +88,7 @@ export async function readChangedRecords(
 ): Promise<RepoRecord[] | null> {
   const { files, truncated } = await client.compare(ref.owner, ref.repo, base, head);
   if (truncated) return null;
-  const changed = files.filter((f) => f.status !== 'removed' && fullNameFromFilePath(f.filename));
+  const changed = files.filter((f) => f.status !== 'removed' && isRecordFilePath(f.filename));
   const out: RepoRecord[] = [];
   // 小并发，避免触发二级限流
   for (let i = 0; i < changed.length; i += 6) {

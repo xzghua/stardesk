@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import { recordKey, type LocalRecord, type RepoLive, type RepoRecord } from './model';
+import { DEFAULT_PLATFORM, recordKey, type LocalRecord, type RepoLive, type RepoRecord } from './model';
 
 export interface OutboxItem {
   id?: number;
@@ -54,31 +54,36 @@ export async function kvSet(k: string, v: unknown): Promise<void> {
 }
 
 export function toLocal(rec: RepoRecord): LocalRecord {
-  const local: LocalRecord = { ...rec, key: recordKey(rec.fullName) };
-  if (rec.forkFullName) local.forkKey = recordKey(rec.forkFullName);
+  const platform = rec.platform ?? DEFAULT_PLATFORM;
+  const local: LocalRecord = { ...rec, platform, key: recordKey(rec.fullName, platform) };
+  if (rec.forkFullName) local.forkKey = recordKey(rec.forkFullName, platform);
   else delete local.forkKey;
   return local;
 }
 
 export function stripLocal(rec: LocalRecord): RepoRecord {
   const { key: _key, forkKey: _forkKey, ...rest } = rec;
-  // 兼容旧版本的本地数据（没有 tags / noteBy / formerNames）
-  return { ...rest, tags: rest.tags ?? [], noteBy: rest.noteBy ?? 'user', formerNames: rest.formerNames ?? [] };
+  // 兼容旧版本的本地数据（没有 platform / tags / noteBy / formerNames）
+  return { ...rest, platform: rest.platform ?? DEFAULT_PLATFORM, tags: rest.tags ?? [], noteBy: rest.noteBy ?? 'user', formerNames: rest.formerNames ?? [] };
 }
 
-export async function getRecord(fullName: string): Promise<RepoRecord | undefined> {
-  const r = await db.repos.get(recordKey(fullName));
+export async function getRecord(fullName: string, platform: string = DEFAULT_PLATFORM): Promise<RepoRecord | undefined> {
+  const r = await db.repos.get(recordKey(fullName, platform));
   return r && stripLocal(r);
 }
 
-export async function getRecordByRepoId(repoId: number): Promise<RepoRecord | undefined> {
-  const r = await db.repos.where('repoId').equals(repoId).first();
+export async function getRecordByRepoId(repoId: number, platform: string = DEFAULT_PLATFORM): Promise<RepoRecord | undefined> {
+  const r = await db.repos
+    .where('repoId')
+    .equals(repoId)
+    .filter((x) => (x.platform ?? DEFAULT_PLATFORM) === platform)
+    .first();
   return r && stripLocal(r);
 }
 
 /** 项目页查找：既可能是原仓库，也可能是自己 fork 出来的仓库 */
-export async function getRecordForPage(fullName: string): Promise<RepoRecord | undefined> {
-  const key = recordKey(fullName);
+export async function getRecordForPage(fullName: string, platform: string = DEFAULT_PLATFORM): Promise<RepoRecord | undefined> {
+  const key = recordKey(fullName, platform);
   const r = (await db.repos.get(key)) ?? (await db.repos.where('forkKey').equals(key).first());
   return r && stripLocal(r);
 }
@@ -87,8 +92,9 @@ export async function getRecordForPage(fullName: string): Promise<RepoRecord | u
 export async function putRecord(rec: RepoRecord, oldFullName?: string): Promise<void> {
   const local = toLocal(rec);
   await db.transaction('rw', db.repos, async () => {
-    if (oldFullName && recordKey(oldFullName) !== local.key) {
-      await db.repos.delete(recordKey(oldFullName));
+    const oldKey = oldFullName && recordKey(oldFullName, local.platform);
+    if (oldKey && oldKey !== local.key) {
+      await db.repos.delete(oldKey);
     }
     await db.repos.put(local);
   });

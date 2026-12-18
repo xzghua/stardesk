@@ -3,6 +3,7 @@
  * 浏览器插件和 MCP 服务共用这一份逻辑。
  */
 import {
+  DEFAULT_PLATFORM,
   SCHEMA_VERSION,
   type NoteAuthor,
   type RepoAction,
@@ -10,9 +11,10 @@ import {
   type RepoSnapshot,
 } from './model';
 
-export function newRecord(fullName: string, now: string): RepoRecord {
+export function newRecord(fullName: string, now: string, platform: string = DEFAULT_PLATFORM): RepoRecord {
   return {
     schema: SCHEMA_VERSION,
+    platform,
     repoId: null,
     fullName,
     status: 'starred',
@@ -246,6 +248,7 @@ export function parseRemoteRecord(text: string): RepoRecord | null {
   const epoch = new Date(0).toISOString();
   return {
     schema: typeof r.schema === 'number' ? r.schema : SCHEMA_VERSION,
+    platform: typeof r.platform === 'string' && r.platform ? r.platform : DEFAULT_PLATFORM,
     repoId: typeof r.repoId === 'number' ? r.repoId : null,
     fullName: r.fullName,
     status: r.status === 'unstarred' || r.status === 'forked' ? r.status : 'starred',
@@ -266,6 +269,7 @@ export function parseRemoteRecord(text: string): RepoRecord | null {
 export function serializeRecord(rec: RepoRecord): string {
   const out: RepoRecord = {
     schema: rec.schema,
+    platform: rec.platform ?? DEFAULT_PLATFORM,
     repoId: rec.repoId,
     fullName: rec.fullName,
     status: rec.status,
@@ -280,7 +284,9 @@ export function serializeRecord(rec: RepoRecord): string {
     createdAt: rec.createdAt,
     updatedAt: rec.updatedAt,
   };
-  return JSON.stringify(out, null, 2) + '\n';
+  // GitHub 记录不写 platform 字段：和旧版文件保持一致，升级后不会把所有文件重写一遍
+  const { platform, ...rest } = out;
+  return JSON.stringify(platform === DEFAULT_PLATFORM ? rest : out, null, 2) + '\n';
 }
 
 /** 待补充：还没写描述 */

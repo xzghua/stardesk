@@ -1,29 +1,25 @@
 /**
  * 本地优先的同步（插件后台使用）：
  *
+ *   每个平台的记录按「平台 → 存储位置」映射分组；每个存储位置（笔记仓库）独立同步：
  *   拉取：远端 head 变化 → 只拉变化的记录（首次整包）→ 按 updatedAt 合并进本地
- *   推送：outbox 中待推送的记录 + 重新生成的 README → 一次提交
+ *   推送：outbox 中属于这个存储位置的记录 + 重新生成的 README → 一次提交
  *   冲突：推送时远端又有新提交 → 重新拉取合并后重试
+ *   映射到「只存本机」的平台：记录只留在本地，不推送
  *
  * MCP 服务（AI 整理）写入的内容，也通过这里的"拉取"进入插件。
  */
 import { browser } from 'wxt/browser';
-import { allRecords, db, getRecord, getRecordByRepoId, kvGet, kvSet, putRecord, type LiveRow } from './db';
+import { LOCAL_STORE_ID, platformsOfStore, storeAccount, storeForPlatform, type AccountsConfig, type RemoteStore } from './accounts';
+import { allRecords, db, getRecord, getRecordByRepoId, kvGet, kvSet, putRecord, stripLocal, type LiveRow, type OutboxItem } from './db';
 import { GitHubClient } from './github-api';
-import { recordKey, type RepoRecord, type RepoSnapshot, type Settings } from './model';
-import { repoFilePath } from './paths';
+import { DEFAULT_PLATFORM, recordKey, type RepoRecord, type RepoSnapshot } from './model';
+import { recordFilePath } from './paths';
 import { buildReadme } from './readme';
 import { applyImportedStar, applyRename, applyUnstar, mergeRecords, serializeRecord } from './records';
-import {
-  ConflictError,
-  commitFiles,
-  ensureHead,
-  readAllRecords,
-  readChangedRecords,
-  resolveBranch,
-  type StoreRef,
-} from './remote-store';
-import { getSettings, getToken } from './settings';
+import { ConflictError } from './remote-store';
+import { getConfig, getToken } from './settings';
+import { createBackend, headKey, type StoreBackend } from './store-backend';
 import { PROJECT, compareVersions, type ExtUpdate } from './project';
 
 export const SYNC_ALARM = 'gsn-sync';
@@ -31,10 +27,11 @@ export const LIVE_ALARM = 'gsn-live';
 export const UPDATE_ALARM = 'gsn-update';
 const MAX_BACKOFF_MIN = 60;
 
-const outboxKey = (fullName: string) => `repo:${recordKey(fullName)}`;
+const outboxKey = (fullName: string, platform: string) => `repo:${recordKey(fullName, platform)}`;
+const platformOf = (r: { platform?: string }) => r.platform ?? DEFAULT_PLATFORM;
 
-export async function enqueueRecord(fullName: string): Promise<void> {
-  const key = outboxKey(fullName);
+export async function enqueueRecord(fullName: string, platform: string = DEFAULT_PLATFORM): Promise<void> {
+  const key = outboxKey(fullName, platform);
   const now = Date.now();
   await db.transaction('rw', db.outbox, async () => {
     const existing = await db.outbox.where('key').equals(key).first();
@@ -43,11 +40,32 @@ export async function enqueueRecord(fullName: string): Promise<void> {
   });
 }
 
+// ───────────────────────── 待删除的旧文件（改名） ─────────────────────────
+
+const deletesKey = (storeId: string) => `pendingDeletes:${storeId}`;
+/** 旧版只有一个笔记仓库，待删除列表存在 'pendingDeletes' */
+const LEGACY_DELETES = 'pendingDeletes';
+const LEGACY_STORE_ID = 'github-main';
+
+async function getDeletes(storeId: string): Promise<string[]> {
+  const list = (await kvGet<string[]>(deletesKey(storeId))) ?? [];
+  if (storeId !== LEGACY_STORE_ID) return list;
+  const legacy = (await kvGet<string[]>(LEGACY_DELETES)) ?? [];
+  return [...new Set([...list, ...legacy])];
+}
+
+async function setDeletes(storeId: string, list: string[]): Promise<void> {
+  await kvSet(deletesKey(storeId), list);
+  if (storeId === LEGACY_STORE_ID) await kvSet(LEGACY_DELETES, []);
+}
+
 /** 仓库改名后，笔记仓库里旧文件需要删除（下次同步时一并提交） */
-async function markDeleted(oldFullName: string): Promise<void> {
-  const list = (await kvGet<string[]>('pendingDeletes')) ?? [];
-  const path = repoFilePath(oldFullName);
-  if (!list.includes(path)) await kvSet('pendingDeletes', [...list, path]);
+async function markDeleted(oldFullName: string, platform: string): Promise<void> {
+  const store = storeForPlatform(await getConfig(), platform);
+  if (store.id === LOCAL_STORE_ID) return;
+  const list = await getDeletes(store.id);
+  const path = recordFilePath({ fullName: oldFullName, platform });
+  if (!list.includes(path)) await setDeletes(store.id, [...list, path]);
 }
 
 /**
@@ -56,23 +74,36 @@ async function markDeleted(oldFullName: string): Promise<void> {
  */
 export async function recordRename(rec: RepoRecord, newFullName: string): Promise<RepoRecord> {
   if (rec.fullName === newFullName) return rec;
+  const platform = platformOf(rec);
   const next = applyRename(rec, newFullName, new Date().toISOString());
   await putRecord(next, rec.fullName);
   if (rec.fullName.toLowerCase() !== newFullName.toLowerCase()) {
-    await markDeleted(rec.fullName);
-    const live = await db.live.get(recordKey(rec.fullName));
+    await markDeleted(rec.fullName, platform);
+    const live = await db.live.get(recordKey(rec.fullName, platform));
     if (live) {
       await db.live.delete(live.key);
-      await db.live.put({ ...live, key: recordKey(newFullName) });
+      await db.live.put({ ...live, key: recordKey(newFullName, platform) });
     }
   }
-  await enqueueRecord(next.fullName);
+  await enqueueRecord(next.fullName, platform);
   return next;
 }
 
+/**
+ * 等待推送的条数。映射到「只存本机」的平台不算 —— 它们留在 outbox 里，
+ * 以后改成存到笔记仓库时会自动推上去。
+ */
 export async function pendingCount(): Promise<number> {
-  return db.outbox.count();
+  const cfg = await getConfig();
+  let n = 0;
+  for (const item of await db.outbox.toArray()) {
+    const r = await db.repos.get(item.key.slice('repo:'.length));
+    if (r && storeForPlatform(cfg, platformOf(r)).id !== LOCAL_STORE_ID) n++;
+  }
+  return n;
 }
+
+// ───────────────────────── 同步 ─────────────────────────
 
 export interface SyncResult {
   pushed: number;
@@ -91,125 +122,148 @@ export function sync(): Promise<SyncResult> {
   return running;
 }
 
-async function storeRef(client: GitHubClient, s: Settings): Promise<StoreRef> {
-  const cacheKey = `branch:${s.storeOwner}/${s.storeRepo}`;
-  let branch = await kvGet<string>(cacheKey);
-  if (!branch) {
-    branch = await resolveBranch(client, s.storeOwner, s.storeRepo);
-    await kvSet(cacheKey, branch);
-  }
-  return { owner: s.storeOwner, repo: s.storeRepo, branch };
-}
-
 async function doSync(): Promise<SyncResult> {
-  const s = await getSettings();
-  if (!s) return { pushed: 0, pulled: 0, skipped: '尚未配置令牌和笔记仓库' };
-  const client = new GitHubClient(s.token);
+  const cfg = await getConfig();
   const result: SyncResult = { pushed: 0, pulled: 0 };
-  const due = await db.outbox.where('nextAttemptAt').belowOrEqual(Date.now()).toArray();
 
-  try {
-    const ref = await storeRef(client, s);
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const head = await ensureHead(client, ref);
-      result.pulled += await pullInto(client, ref, head);
+  const stores = usedStores(cfg);
+  if (!stores.length) {
+    await kvSet('lastSyncError', null);
+    return { ...result, skipped: '尚未配置笔记仓库' };
+  }
 
-      const items = await db.outbox.where('nextAttemptAt').belowOrEqual(Date.now()).toArray();
-      const deletions = (await kvGet<string[]>('pendingDeletes')) ?? [];
-      if (!items.length && !deletions.length) break;
-
-      const records: RepoRecord[] = [];
-      for (const item of items) {
-        const rec = await getRecordByKey(item.key.slice('repo:'.length));
-        if (rec) records.push(rec);
-      }
-      const files = records.map((r) => ({ path: repoFilePath(r.fullName), content: serializeRecord(r) }));
-      files.push({ path: 'README.md', content: buildReadme(await allRecords(), new Date().toISOString()) });
-      const message = records.length === 1 ? `update: ${records[0]!.fullName}` : `update: ${records.length} 个项目`;
-
-      try {
-        const live = new Set(files.map((f) => f.path));
-        // 只删除远端确实存在的旧文件（删不存在的路径会让整个提交失败）
-        const toDelete: string[] = [];
-        for (const p of deletions) {
-          if (!live.has(p) && (await client.getRawFile(ref.owner, ref.repo, p, head)) !== null) toDelete.push(p);
-        }
-        const commit = await commitFiles(client, ref, head, files, message, toDelete);
-        await kvSet(lastHeadKey(ref), commit);
-        await kvSet('pendingDeletes', ((await kvGet<string[]>('pendingDeletes')) ?? []).filter((p) => !deletions.includes(p)));
-        result.pushed += records.length;
-        // 推送期间又被修改过的条目（enqueuedAt 变了）保留，下次再推
-        await db.transaction('rw', db.outbox, async () => {
-          for (const item of items) {
-            const fresh = await db.outbox.get(item.id!);
-            if (fresh && fresh.enqueuedAt === item.enqueuedAt) await db.outbox.delete(item.id!);
-          }
-        });
-        break;
-      } catch (e) {
-        if (e instanceof ConflictError) continue; // 重新拉取合并
-        throw e;
-      }
+  const errors: string[] = [];
+  for (const store of stores) {
+    try {
+      const backend = createBackend(store, storeAccount(cfg, store));
+      const r = await syncStore(cfg, backend);
+      result.pushed += r.pushed;
+      result.pulled += r.pulled;
+      await kvSet(`syncError:${store.id}`, null);
+    } catch (e) {
+      const msg = stores.length > 1 ? `${store.label}：${errMsg(e)}` : errMsg(e);
+      errors.push(msg);
+      await kvSet(`syncError:${store.id}`, errMsg(e));
+      await backoff(cfg, store, msg);
     }
+  }
+
+  if (errors.length) {
+    result.error = errors.join('；');
+    await kvSet('lastSyncError', result.error);
+  } else {
     await kvSet('lastSyncAt', new Date().toISOString());
     await kvSet('lastSyncError', null);
-  } catch (e) {
-    result.error = errMsg(e);
-    await kvSet('lastSyncError', result.error);
-    for (const item of due) {
-      const tries = item.tries + 1;
-      await db.outbox.update(item.id!, {
-        tries,
-        nextAttemptAt: Date.now() + Math.min(2 ** (tries - 1), MAX_BACKOFF_MIN) * 60_000,
-        lastError: result.error,
-      });
-    }
   }
   return result;
 }
 
-const lastHeadKey = (ref: StoreRef) => `head:${ref.owner}/${ref.repo}`;
+/** 至少有一个平台映射到的远端存储位置 */
+function usedStores(cfg: AccountsConfig): RemoteStore[] {
+  return cfg.stores.filter((s) => platformsOfStore(cfg, s.id).length > 0);
+}
 
-async function getRecordByKey(key: string): Promise<RepoRecord | undefined> {
-  const r = await db.repos.get(key);
-  return r ? getRecord(r.fullName) : undefined;
+/** 属于这个存储位置的 outbox 条目推迟重试（指数退避） */
+async function backoff(cfg: AccountsConfig, store: RemoteStore, error: string): Promise<void> {
+  const due = await db.outbox.where('nextAttemptAt').belowOrEqual(Date.now()).toArray();
+  for (const item of due) {
+    const r = await db.repos.get(item.key.slice('repo:'.length));
+    if (!r || storeForPlatform(cfg, platformOf(r)).id !== store.id) continue;
+    const tries = item.tries + 1;
+    await db.outbox.update(item.id!, {
+      tries,
+      nextAttemptAt: Date.now() + Math.min(2 ** (tries - 1), MAX_BACKOFF_MIN) * 60_000,
+      lastError: error,
+    });
+  }
+}
+
+async function syncStore(cfg: AccountsConfig, backend: StoreBackend): Promise<{ pushed: number; pulled: number }> {
+  const store = backend.store;
+  const platforms = new Set(platformsOfStore(cfg, store.id));
+  const out = { pushed: 0, pulled: 0 };
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const head = await backend.head();
+    out.pulled += await pullInto(backend, head);
+
+    const items: OutboxItem[] = [];
+    const records: RepoRecord[] = [];
+    for (const item of await db.outbox.where('nextAttemptAt').belowOrEqual(Date.now()).toArray()) {
+      const r = await db.repos.get(item.key.slice('repo:'.length));
+      if (!r || !platforms.has(platformOf(r))) continue;
+      items.push(item);
+      records.push(stripLocal(r));
+    }
+    const deletions = await getDeletes(store.id);
+    if (!items.length && !deletions.length) break;
+
+    const files = records.map((r) => ({ path: recordFilePath(r), content: serializeRecord(r) }));
+    const storeRecords = (await allRecords()).filter((r) => platforms.has(platformOf(r)));
+    files.push({ path: 'README.md', content: buildReadme(storeRecords, new Date().toISOString()) });
+    const message = records.length === 1 ? `update: ${records[0]!.fullName}` : `update: ${records.length} 个项目`;
+
+    try {
+      const written = new Set(files.map((f) => f.path));
+      // 只删除远端确实存在的旧文件（删不存在的路径会让整个提交失败）
+      const toDelete: string[] = [];
+      for (const p of deletions) if (!written.has(p) && (await backend.exists(p, head))) toDelete.push(p);
+      const commit = await backend.commit(head, files, message, toDelete);
+      await kvSet(headKey(store), commit);
+      await setDeletes(store.id, (await getDeletes(store.id)).filter((p) => !deletions.includes(p)));
+      out.pushed += records.length;
+      // 推送期间又被修改过的条目（enqueuedAt 变了）保留，下次再推
+      await db.transaction('rw', db.outbox, async () => {
+        for (const item of items) {
+          const fresh = await db.outbox.get(item.id!);
+          if (fresh && fresh.enqueuedAt === item.enqueuedAt) await db.outbox.delete(item.id!);
+        }
+      });
+      break;
+    } catch (e) {
+      if (e instanceof ConflictError) continue; // 重新拉取合并
+      throw e;
+    }
+  }
+  return out;
 }
 
 /** 把远端 head 相对上次同步的变化合并进本地；返回更新的条数 */
-async function pullInto(client: GitHubClient, ref: StoreRef, head: string): Promise<number> {
-  const last = await kvGet<string>(lastHeadKey(ref));
+async function pullInto(backend: StoreBackend, head: string): Promise<number> {
+  const key = headKey(backend.store);
+  const last = await kvGet<string>(key);
   if (last === head) return 0;
-  const remote = (last ? await readChangedRecords(client, ref, last, head) : null) ?? (await readAllRecords(client, ref, head));
+  const remote = (last ? await backend.readChanged(last, head) : null) ?? (await backend.readAll(head));
   let updated = 0;
   for (const r of remote) {
+    const platform = platformOf(r);
     // 别的设备 / AI 记录了改名：删掉本地旧名字下的记录，合并到新名字
     for (const old of r.formerNames) {
-      const stale = await getRecord(old);
-      if (stale && recordKey(old) !== recordKey(r.fullName)) {
-        await db.repos.delete(recordKey(old));
-        if (!(await getRecord(r.fullName))) await putRecord(mergeRecords(applyRename(stale, r.fullName, stale.updatedAt), r));
+      const stale = await getRecord(old, platform);
+      if (stale && recordKey(old, platform) !== recordKey(r.fullName, platform)) {
+        await db.repos.delete(recordKey(old, platform));
+        if (!(await getRecord(r.fullName, platform))) await putRecord(mergeRecords(applyRename(stale, r.fullName, stale.updatedAt), r));
       }
     }
-    const local = await getRecord(r.fullName);
+    const local = await getRecord(r.fullName, platform);
     const merged = local ? mergeRecords(local, r) : r;
     if (!local || serializeRecord(merged) !== serializeRecord(local)) {
       await putRecord(merged);
       updated++;
     }
     // 本地比远端新（比如离线时改过）：确保会被推上去
-    if (local && serializeRecord(merged) !== serializeRecord(r)) await enqueueRecord(merged.fullName);
+    if (local && serializeRecord(merged) !== serializeRecord(r)) await enqueueRecord(merged.fullName, platform);
   }
-  await kvSet(lastHeadKey(ref), head);
+  await kvSet(key, head);
   return updated;
 }
 
-/** 强制整包重新拉取（设置页"从笔记仓库导入"） */
+/** 强制整包重新拉取（设置页"从笔记仓库导入"）：所有存储位置 */
 export async function importFromRemote(): Promise<SyncResult> {
-  const s = await getSettings();
-  if (!s) throw new Error('请先配置令牌和笔记仓库');
-  const client = new GitHubClient(s.token);
-  const ref = await storeRef(client, s);
-  await kvSet(lastHeadKey(ref), null);
+  const cfg = await getConfig();
+  const stores = usedStores(cfg);
+  if (!stores.length) throw new Error('请先配置令牌和笔记仓库');
+  for (const s of stores) await kvSet(headKey(s), null);
   return sync();
 }
 
@@ -242,7 +296,7 @@ export async function importStars(onProgress: (p: ImportProgress) => void): Prom
     const { items, hasNext } = await client.listStarred(page);
     for (const { starred_at, repo } of items) {
       p.scanned++;
-      seen.add(recordKey(repo.full_name));
+      seen.add(recordKey(repo.full_name, DEFAULT_PLATFORM));
       const snapshot: RepoSnapshot = {
         capturedAt: now,
         source: 'import',
@@ -279,7 +333,11 @@ export async function importStars(onProgress: (p: ImportProgress) => void): Prom
   }
 
   // GitHub 上已经取消、本地还标着已 Star 的
-  const stale = await db.repos.where('status').equals('starred').filter((r) => !seen.has(r.key)).toArray();
+  const stale = await db.repos
+    .where('status')
+    .equals('starred')
+    .filter((r) => platformOf(r) === DEFAULT_PLATFORM && !seen.has(r.key))
+    .toArray();
   for (const r of stale) {
     const rec = await getRecord(r.fullName);
     if (!rec) continue;
@@ -323,7 +381,8 @@ async function upsertLive(key: string, patch: Partial<LiveRow>): Promise<void> {
 export async function refreshLive(limit = 30): Promise<number> {
   const client = new GitHubClient(await getToken());
   const cutoff = Date.now() - LIVE_TTL_MS;
-  const records = await db.repos.where('status').anyOf('starred', 'forked').toArray();
+  // 目前只刷新 GitHub 仓库；其他平台在第二轮加入
+  const records = (await db.repos.where('status').anyOf('starred', 'forked').toArray()).filter((r) => platformOf(r) === DEFAULT_PLATFORM);
   const lives = new Map((await db.live.toArray()).map((l) => [l.key, l]));
   const todo = records
     .map((r) => ({ r, checked: Date.parse(lives.get(r.key)?.checkedAt ?? '') || 0 }))
@@ -366,8 +425,8 @@ export async function refreshLive(limit = 30): Promise<number> {
 }
 
 /** 用户点"知道了"：不再提示这个版本 */
-export async function dismissUpdate(fullName: string): Promise<void> {
-  const key = recordKey(fullName);
+export async function dismissUpdate(fullName: string, platform: string = DEFAULT_PLATFORM): Promise<void> {
+  const key = recordKey(fullName, platform);
   const l = await db.live.get(key);
   if (l) await db.live.update(key, { seenTag: l.latestTag });
 }

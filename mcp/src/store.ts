@@ -113,7 +113,7 @@ export class StarStore implements Store {
       this.records.clear();
     } else if (this.loaded && this.head) {
       const changed = await readChangedRecords(this.client, ref, this.head, head);
-      if (changed) for (const r of changed) this.records.set(recordKey(r.fullName), r);
+      if (changed) for (const r of changed) this.records.set(recordKey(r.fullName, r.platform), r);
       else this.replaceAll(await readAllRecords(this.client, ref, head));
     } else {
       this.replaceAll(await readAllRecords(this.client, ref, head));
@@ -123,7 +123,7 @@ export class StarStore implements Store {
   }
 
   private replaceAll(list: RepoRecord[]) {
-    this.records = new Map(list.map((r) => [recordKey(r.fullName), r]));
+    this.records = new Map(list.map((r) => [recordKey(r.fullName, r.platform), r]));
   }
 
   /** 应用一批 AI 整理结果，一次提交写入；冲突时刷新后重新应用（最多 3 次） */
@@ -140,7 +140,7 @@ export class StarStore implements Store {
       try {
         const commit = await commitFiles(this.client, ref, parent, commitFilesFor(plan, now), commitMessage(plan.changed.length));
         // 新提交 = 旧 head + 本次改动，缓存直接前进，免去再拉一次
-        for (const r of plan.changed) this.records.set(recordKey(r.fullName), r);
+        for (const r of plan.changed) this.records.set(recordKey(r.fullName, r.platform), r);
         this.head = commit;
         return { committed: true, commit, updated: plan.changed.length, results: plan.results, pushed: true };
       } catch (e) {

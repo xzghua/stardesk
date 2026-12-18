@@ -12,7 +12,7 @@ import { mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/pro
 import { dirname, join } from 'node:path';
 import type { AgentUpdate } from '../../src/core/agent';
 import type { RepoRecord } from '../../src/core/model';
-import { fullNameFromFilePath } from '../../src/core/paths';
+import { isRecordFilePath } from '../../src/core/paths';
 import { parseRemoteRecord } from '../../src/core/records';
 import { fetchPublicReadme } from './readme-fetch';
 import type { Store, UpdateOutcome } from './store';
@@ -248,16 +248,23 @@ export class GitStore implements Store {
   }
 
   private async readRecords(): Promise<RepoRecord[]> {
-    let names: string[];
+    const root = join(this.dir, 'repos');
+    let entries: { name: string; isDirectory(): boolean }[];
     try {
-      names = await readdir(join(this.dir, 'repos'));
+      entries = await readdir(root, { withFileTypes: true });
     } catch {
       return [];
     }
+    // repos/<a>__<b>.json（GitHub）和 repos/<平台>/<a>__<b>.json（其他平台）
+    const files: string[] = [];
+    for (const e of entries) {
+      if (!e.isDirectory()) files.push(e.name);
+      else for (const n of await readdir(join(root, e.name)).catch(() => [] as string[])) files.push(`${e.name}/${n}`);
+    }
     const out: RepoRecord[] = [];
-    for (const name of names) {
-      if (!fullNameFromFilePath(`repos/${name}`)) continue;
-      const rec = parseRemoteRecord(await readFile(join(this.dir, 'repos', name), 'utf8').catch(() => ''));
+    for (const rel of files) {
+      if (!isRecordFilePath(`repos/${rel}`)) continue;
+      const rec = parseRemoteRecord(await readFile(join(root, rel), 'utf8').catch(() => ''));
       if (rec) out.push(rec);
     }
     return out;

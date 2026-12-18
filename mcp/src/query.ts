@@ -2,7 +2,7 @@
  * 搜索、筛选、统计。纯函数，不访问网络，便于单元测试。
  */
 import { fmtVersion } from '../../src/core/format';
-import { UNCATEGORIZED, type RepoRecord, type RepoStatus } from '../../src/core/model';
+import { DEFAULT_PLATFORM, UNCATEGORIZED, parseQualifiedName, qualifiedName, type RepoRecord, type RepoStatus } from '../../src/core/model';
 import { lastActionAt, needsNote, needsReview, normalizeCategory } from '../../src/core/records';
 
 export type StatusFilter = RepoStatus | 'all';
@@ -53,7 +53,7 @@ const lower = (s: string | null | undefined) => (s ?? '').toLowerCase();
 /** 参与全文匹配的文本：项目名（含改名前的旧名）、描述、分类、标签、仓库简介、topics */
 export function searchText(rec: RepoRecord): string {
   return [
-    rec.fullName,
+    qualifiedName(rec),
     (rec.formerNames ?? []).join(' '),
     rec.note,
     rec.category,
@@ -104,7 +104,7 @@ function activityAt(rec: RepoRecord): string {
 
 export function toCompactItem(rec: RepoRecord): CompactItem {
   return {
-    full_name: rec.fullName,
+    full_name: qualifiedName(rec),
     note: rec.note,
     category: rec.category,
     tags: rec.tags,
@@ -133,10 +133,12 @@ export function searchRecords(records: RepoRecord[], f: SearchFilters): SearchRe
 }
 
 /** 不区分大小写查找一条记录；当前名字找不到时再按改名前的旧名找 */
-export function findRecord(records: Iterable<RepoRecord>, fullName: string): RepoRecord | undefined {
-  const key = fullName.trim().toLowerCase();
+export function findRecord(records: Iterable<RepoRecord>, name: string): RepoRecord | undefined {
+  const { platform, fullName } = parseQualifiedName(name);
+  const key = fullName.toLowerCase();
   let byFormer: RepoRecord | undefined;
   for (const r of records) {
+    if ((r.platform ?? DEFAULT_PLATFORM) !== platform) continue;
     if (r.fullName.toLowerCase() === key) return r;
     if (!byFormer && r.formerNames?.some((n) => n.toLowerCase() === key)) byFormer = r;
   }

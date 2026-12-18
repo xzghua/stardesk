@@ -65,10 +65,27 @@ export function isForkPage(pathname: string): RepoPath | null {
   return p && p.rest.length === 1 && p.rest[0] === 'fork' ? p : null;
 }
 
-/** 笔记仓库中的文件路径。owner 不允许包含下划线，所以 "__" 分隔无歧义。 */
+/** 笔记仓库中 GitHub 记录的文件路径。GitHub 的 owner 不允许包含下划线，所以 "__" 分隔无歧义。 */
 export function repoFilePath(fullName: string): string {
   const [owner, repo] = fullName.split('/');
   return `repos/${owner}__${repo}.json`;
+}
+
+/**
+ * 任意平台记录的文件路径：
+ * - GitHub：repos/owner__repo.json（和旧版一致）
+ * - 其他平台：repos/<平台 ID>/group__sub__project.json（GitLab 支持多级分组）
+ */
+export function recordFilePath(rec: { platform?: string; fullName: string }): string {
+  const platform = rec.platform ?? 'github';
+  if (platform === 'github') return repoFilePath(rec.fullName);
+  const safePlatform = platform.toLowerCase().replace(/[^a-z0-9@._-]/g, '_');
+  return `repos/${safePlatform}/${rec.fullName.split('/').join('__')}.json`;
+}
+
+/** 是否是记录文件（repos/*.json 或 repos/<平台>/*.json） */
+export function isRecordFilePath(path: string): boolean {
+  return /^repos\/(?:[^/]+\/)?[^/]+\.json$/.test(path);
 }
 
 export function fullNameFromFilePath(path: string): string | null {

@@ -43,7 +43,7 @@ export interface Row {
 export function buildRows(records: RepoRecord[], lives: LiveState[], now = Date.now()): Row[] {
   const byKey = new Map(lives.map((l) => [l.key, l]));
   return records.map((rec) => {
-    const live = byKey.get(recordKey(rec.fullName));
+    const live = byKey.get(recordKey(rec.fullName, rec.platform));
     return {
       rec,
       live,
