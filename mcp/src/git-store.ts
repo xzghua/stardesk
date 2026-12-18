@@ -117,7 +117,7 @@ export async function validateGitDir(dir: string, git: GitRunner = makeGitRunner
   const exists = async (p: string) => stat(join(root, p)).then(() => true, () => false);
   const unborn = (await git(['rev-parse', '--verify', '-q', 'HEAD'])).code !== 0;
   if (!unborn && !(await exists('repos')) && !(await exists('README.md'))) {
-    return { error: `${root} 看起来不是 StarDesk的笔记仓库（没有 repos/ 目录，也没有 README.md）。` };
+    return { error: `${root} 看起来不是 StarDesk 的笔记仓库（没有 repos/ 目录，也没有 README.md）。` };
   }
   // 与仓库根目录是同一个位置（已比较 realpath），保留使用者给的写法，便于提示
   return { dir };

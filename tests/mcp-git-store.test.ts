@@ -99,7 +99,7 @@ describe('validateGitDir', () => {
     writeFileSync(join(unrelated, 'x.txt'), 'x');
     git(unrelated, 'add', '-A');
     git(unrelated, 'commit', '-q', '-m', 'x');
-    expect(await validateGitDir(unrelated)).toMatchObject({ error: expect.stringMatching(/不是 StarDesk的私密仓库/) });
+    expect(await validateGitDir(unrelated)).toMatchObject({ error: expect.stringMatching(/不是 StarDesk 的笔记仓库/) });
   });
   it('空仓库（还没有提交）可以', async () => {
     const fresh = join(root, `fresh${n}`);
