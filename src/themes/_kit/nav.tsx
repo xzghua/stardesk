@@ -7,14 +7,13 @@ import { PlatformBadge } from '@/ui/PlatformBadge';
 import { IconChevron } from '@/ui/icons';
 import { langColor } from '@/ui/lang-colors';
 import { useDashboard } from './context';
-import { VIEW_META } from './controls';
 
 export function ViewNav({ hideEmpty = true }: { hideEmpty?: boolean }) {
-  const { facets, filter, setFilter } = useDashboard();
+  const { facets, filter, setFilter, viewMeta } = useDashboard();
   const plain = !filter.category && !filter.tag && !filter.language;
   return (
     <>
-      {VIEW_META.filter(([v]) => v === 'all' || !hideEmpty || facets.views[v] > 0 || filter.view === v).map(([v, icon, label]) => (
+      {viewMeta.filter(([v]) => v === 'all' || !hideEmpty || facets.views[v] > 0 || filter.view === v).map(([v, icon, label]) => (
         <div
           key={v}
           class={`nav${filter.view === v && plain ? ' on' : ''}`}

@@ -1,11 +1,16 @@
 /**
  * 管理页的筛选、排序、分面统计。纯函数，便于测试。
  */
+import { groupOf, type ForkGroup, type ForkInfo } from './forks';
 import { healthOf, updateInfo, type Health, type LiveState, type UpdateInfo } from './insights';
 import { DEFAULT_PLATFORM, UNCATEGORIZED, platformLabel, recordKey, type RepoRecord, type RepoStatus } from './model';
 import { lastActionAt, needsNote, needsReview } from './records';
 
-export type View = 'all' | 'needs_note' | 'needs_review' | 'updates' | 'stale' | 'archived' | 'renamed';
+export type StarView = 'all' | 'needs_note' | 'needs_review' | 'updates' | 'stale' | 'archived' | 'renamed';
+/** Fork 模式下的视图 = Fork 分组 */
+export type View = StarView | ForkGroup;
+export const STAR_VIEWS: StarView[] = ['needs_note', 'needs_review', 'updates', 'stale', 'archived', 'renamed'];
+export const FORK_VIEWS: ForkGroup[] = ['changed', 'behind', 'untouched', 'upstream_archived', 'unknown'];
 export type SortKey = 'starred' | 'name' | 'stars' | 'pushed' | 'updated';
 export type StatusFilter = 'active' | 'all' | RepoStatus;
 
@@ -41,6 +46,8 @@ export interface Row {
   language: string | null;
   stars: number;
   starredAt: string;
+  /** Fork 模式：这一行对应的 fork 和上游的对比结果 */
+  fork?: ForkInfo;
 }
 
 export function buildRows(records: RepoRecord[], lives: LiveState[], now = Date.now()): Row[] {
@@ -59,6 +66,55 @@ export function buildRows(records: RepoRecord[], lives: LiveState[], now = Date.
   });
 }
 
+/**
+ * Fork 模式的行：每个 fork 一行。笔记取「关联了这个 fork 的记录」或「上游仓库的记录」，
+ * 都没有时临时生成一条（不写入数据库，写笔记时才保存）。
+ */
+export function buildForkRows(forks: ForkInfo[], records: RepoRecord[], lives: LiveState[], now = Date.now()): Row[] {
+  const byFork = new Map<string, RepoRecord>();
+  const byName = new Map<string, RepoRecord>();
+  for (const r of records) {
+    if ((r.platform ?? DEFAULT_PLATFORM) !== DEFAULT_PLATFORM) continue;
+    if (r.forkFullName) byFork.set(r.forkFullName.toLowerCase(), r);
+    byName.set(r.fullName.toLowerCase(), r);
+  }
+  return forks.map((f) => {
+    const upstream = f.parent?.fullName ?? f.fullName;
+    const found = byFork.get(f.fullName.toLowerCase()) ?? byName.get(upstream.toLowerCase());
+    const rec: RepoRecord = found ?? {
+      schema: 1,
+      platform: DEFAULT_PLATFORM,
+      repoId: null,
+      fullName: upstream,
+      status: 'forked',
+      note: '',
+      category: '',
+      tags: [],
+      noteBy: 'user',
+      actions: [],
+      forkFullName: f.fullName,
+      formerNames: [],
+      snapshot: f.parent
+        ? {
+            capturedAt: new Date(now).toISOString(),
+            description: f.parent.description,
+            language: null,
+            topics: [],
+            stars: f.parent.stars,
+            license: null,
+            defaultBranch: f.parent.branch,
+            archived: f.parent.archived,
+            version: { tag: null, sha: null },
+          }
+        : null,
+      createdAt: f.pushedAt ?? new Date(now).toISOString(),
+      updatedAt: f.pushedAt ?? new Date(now).toISOString(),
+    };
+    const row = buildRows([rec], lives, now)[0]!;
+    return { ...row, fork: f, starredAt: lastActionAt(rec, 'fork') ?? f.pushedAt ?? row.starredAt };
+  });
+}
+
 function matchStatus(rec: RepoRecord, s: StatusFilter): boolean {
   if (s === 'all') return true;
   if (s === 'active') return rec.status !== 'unstarred';
@@ -66,7 +122,14 @@ function matchStatus(rec: RepoRecord, s: StatusFilter): boolean {
 }
 
 function matchView(r: Row, v: View): boolean {
+  if (r.fork) return v === 'all' || groupOf(r.fork) === v;
   switch (v) {
+    case 'changed':
+    case 'behind':
+    case 'untouched':
+    case 'upstream_archived':
+    case 'unknown':
+      return false;
     case 'all':
       return true;
     case 'needs_note':
@@ -140,9 +203,11 @@ export interface Facets {
 }
 
 /** 侧栏统计：只统计当前状态（默认排除已取消 Star）下的条目 */
-export function facets(rows: Row[], status: StatusFilter): Facets {
-  const base = rows.filter((r) => matchStatus(r.rec, status));
-  const views: Record<View, number> = { all: base.length, needs_note: 0, needs_review: 0, updates: 0, stale: 0, archived: 0, renamed: 0 };
+export function facets(rows: Row[], status: StatusFilter, kind: 'stars' | 'forks' = 'stars'): Facets {
+  const base = kind === 'forks' ? rows : rows.filter((r) => matchStatus(r.rec, status));
+  const viewIds: View[] = kind === 'forks' ? FORK_VIEWS : STAR_VIEWS;
+  const views = Object.fromEntries([...STAR_VIEWS, ...FORK_VIEWS].map((v) => [v, 0])) as Record<View, number>;
+  views.all = base.length;
   const cats = new Map<string, number>();
   const tags = new Map<string, number>();
   const langs = new Map<string, number>();
@@ -150,7 +215,7 @@ export function facets(rows: Row[], status: StatusFilter): Facets {
   let uncategorized = 0;
 
   for (const r of base) {
-    for (const v of ['needs_note', 'needs_review', 'updates', 'stale', 'archived', 'renamed'] as const) if (matchView(r, v)) views[v]++;
+    for (const v of viewIds) if (matchView(r, v)) views[v]++;
     if (r.rec.category) {
       const parts = r.rec.category.split('/');
       for (let i = 1; i <= parts.length; i++) {
@@ -178,6 +243,11 @@ export function describeFilter(f: Filter): string {
   const parts: string[] = [];
   const viewName: Record<View, string> = {
     all: '',
+    changed: '有自己的改动',
+    behind: '落后上游',
+    untouched: '从未修改',
+    upstream_archived: '上游已归档',
+    unknown: '无法对比',
     needs_note: '待补充',
     needs_review: 'AI 待确认',
     updates: '有新版本',

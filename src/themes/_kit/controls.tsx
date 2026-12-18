@@ -23,14 +23,40 @@ import { Select } from '@/ui/Select';
 import { useDashboard } from './context';
 import { LayoutThumb } from './thumbs';
 
-export function Brand({ title = '我的 Star 收藏' }: { title?: string }) {
+export function Brand({ title }: { title?: string }) {
+  const { kind } = useDashboard();
   return (
     <div class="brand">
-      <span class="logo">★</span>
-      {title}
+      <span class="logo">{kind === 'forks' ? '⑂' : '★'}</span>
+      {title ?? (kind === 'forks' ? '我的 Fork' : '我的 Star 收藏')}
+      <KindSwitch />
     </div>
   );
 }
+
+/** Star 收藏 / 我的 Fork 切换（同一套主题、配色） */
+export function KindSwitch() {
+  const { kind, setKind } = useDashboard();
+  return (
+    <span class="kind-switch" role="tablist">
+      <button class={kind === 'stars' ? 'on' : ''} role="tab" aria-selected={kind === 'stars'} onClick={() => setKind('stars')}>
+        ★ Star
+      </button>
+      <button class={kind === 'forks' ? 'on' : ''} role="tab" aria-selected={kind === 'forks'} onClick={() => setKind('forks')}>
+        ⑂ Fork
+      </button>
+    </span>
+  );
+}
+
+export const FORK_VIEW_META: [View, string, string][] = [
+  ['all', '⑂', '全部 Fork'],
+  ['changed', '✍', '有自己的改动'],
+  ['behind', '⬇', '落后上游'],
+  ['untouched', '○', '从未修改'],
+  ['upstream_archived', '🗄', '上游已归档'],
+  ['unknown', '?', '无法对比'],
+];
 
 export const VIEW_META: [View, string, string][] = [
   ['all', '📚', '全部'],
@@ -44,10 +70,33 @@ export const VIEW_META: [View, string, string][] = [
 
 /** 顶部统计胶囊，点击切换到对应视图 */
 export function Stats() {
-  const { facets, setFilter, prefs } = useDashboard();
+  const { facets, setFilter, prefs, kind } = useDashboard();
   if (!prefs.showStats) return null;
   const v = facets.views;
   const go = (view: View) => setFilter({ view, category: '', tag: '', language: '' });
+  if (kind === 'forks')
+    return (
+      <div class="stats">
+        <span class="stat" onClick={() => go('all')}>
+          <b>{facets.total}</b> 个 Fork
+        </span>
+        {v.changed > 0 && (
+          <span class="stat ai" onClick={() => go('changed')}>
+            ✍ {v.changed} 个有自己的改动
+          </span>
+        )}
+        {v.behind > 0 && (
+          <span class="stat warn" onClick={() => go('behind')}>
+            ⬇ {v.behind} 个落后上游
+          </span>
+        )}
+        {v.untouched > 0 && (
+          <span class="stat" onClick={() => go('untouched')}>
+            ○ {v.untouched} 个从未修改
+          </span>
+        )}
+      </div>
+    );
   return (
     <div class="stats">
       <span class="stat" onClick={() => go('all')}>
@@ -84,7 +133,33 @@ export function SyncState() {
 
 /** 顶栏右侧：更新提醒 + 同步状态（点击立即同步）+ 设置。导入、导出、快捷键说明都在设置页 */
 export function ActionButtons({ labels = true }: { labels?: boolean }) {
-  const { sync } = useDashboard();
+  const { sync, kind, forks } = useDashboard();
+  if (kind === 'forks') {
+    const text = forks.progress
+      ? `检查中 ${forks.progress.done}/${forks.progress.total || '…'}`
+      : forks.error
+        ? '⚠ 检查失败'
+        : forks.scannedAt
+          ? `✓ ${new Date(forks.scannedAt).toLocaleDateString()} 检查`
+          : '检查 Fork';
+    return (
+      <>
+        <UpdateNotice />
+        <button
+          class={`btn sync-btn${forks.error ? ' err' : ''}${labels ? '' : ' icon-only'}`}
+          onClick={forks.rescan}
+          disabled={!forks.configured || !!forks.progress}
+          title={forks.error ? `${forks.error}（点击重试）` : '重新检查和上游的差异'}
+        >
+          <IconSync size={14} />
+          {labels && <span class="sync-text">{text}</span>}
+        </button>
+        <a class="btn icon-only" href="/options.html#forks" title="设置：Fork 令牌（私有 Fork、一键同步上游）">
+          <IconSettings size={15} />
+        </a>
+      </>
+    );
+  }
   return (
     <>
       <UpdateNotice />
@@ -97,10 +172,6 @@ export function ActionButtons({ labels = true }: { labels?: boolean }) {
         <IconSync size={14} />
         {labels && <span class="sync-text">{sync.text}</span>}
       </button>
-      <a class={`btn${labels ? '' : ' icon-only'}`} href="/forks.html" title="我的 Fork：和上游的差异、同步上游">
-        <span style="font-weight:700">⑂</span>
-        {labels && <span>Fork</span>}
-      </a>
       <a class="btn icon-only" href="/options.html" title="设置：同步、导入导出、界面偏好、AI 整理">
         <IconSettings size={15} />
       </a>
@@ -327,7 +398,9 @@ export function SortSelect() {
 }
 
 export function StatusSelect() {
-  const { filter, setFilter } = useDashboard();
+  const { filter, setFilter, kind } = useDashboard();
+  // Fork 模式不按 Star 状态筛选
+  if (kind === 'forks') return null;
   return (
     <Select<StatusFilter>
       value={filter.status}
@@ -388,7 +461,38 @@ export function ConfigBanner() {
 }
 
 export function EmptyState() {
-  const { allRows, actions } = useDashboard();
+  const { allRows, actions, kind, forks } = useDashboard();
+  if (kind === 'forks')
+    return (
+      <div class="glass empty-state">
+        <div class="big">⑂</div>
+        {!forks.configured ? (
+          <>
+            <p>先在设置页配置 GitHub 令牌：公开的 Fork 用它就能读取，不需要额外授权。</p>
+            <a class="btn primary" href="/options.html">
+              去设置
+            </a>
+          </>
+        ) : forks.progress ? (
+          <p>正在检查你的 Fork 和上游的差异… {forks.progress.total ? `${forks.progress.done}/${forks.progress.total}` : ''}</p>
+        ) : forks.error ? (
+          <>
+            <p>检查失败：{forks.error}</p>
+            <button class="btn primary" onClick={forks.rescan}>
+              重试
+            </button>
+          </>
+        ) : allRows.length ? (
+          '没有匹配的 Fork'
+        ) : forks.scannedAt ? (
+          <p>你名下还没有{forks.scope === 'public' ? '公开的 ' : ' '}Fork。</p>
+        ) : (
+          <button class="btn primary" onClick={forks.rescan}>
+            检查我的 Fork
+          </button>
+        )}
+      </div>
+    );
   return (
     <div class="glass empty-state">
       <div class="big">{allRows.length ? '🔍' : '⭐'}</div>
@@ -444,7 +548,7 @@ export function FilterBar({
 }: {
   show?: ('view' | 'category' | 'tag' | 'language' | 'platform' | 'sort' | 'status')[];
 }) {
-  const { facets, filter, setFilter } = useDashboard();
+  const { facets, filter, setFilter, viewMeta } = useDashboard();
   const has = (k: (typeof show)[number]) => show.includes(k);
   return (
     <div class="filter-bar">
@@ -453,7 +557,7 @@ export function FilterBar({
           value={filter.view}
           prefix="视图"
           onChange={(view) => setFilter({ view })}
-          options={VIEW_META.filter(([v]) => v === 'all' || facets.views[v] > 0 || filter.view === v).map(([v, icon, label]) => ({
+          options={viewMeta.filter(([v]) => v === 'all' || facets.views[v] > 0 || filter.view === v).map(([v, icon, label]) => ({
             value: v,
             label: `${icon} ${label} · ${facets.views[v]}`,
           }))}

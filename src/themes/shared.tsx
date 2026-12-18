@@ -92,6 +92,7 @@ export function Note({ row, lines }: { row: Row; lines?: number }) {
 
 /** 版本：有新版本时显示 v1 → v2 */
 export function Version({ row }: { row: Row }) {
+  if (row.fork) return <ForkLine row={row} />;
   if (row.update)
     return (
       <span class="t-ver">
@@ -108,3 +109,15 @@ export const starDate = (row: Row) => fmtDate(row.starredAt);
 export const scrollIfSelected = (selected: boolean) => (el: HTMLElement | null) => {
   if (selected) el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 };
+
+/** Fork 模式：领先 / 落后上游多少提交 */
+export function ForkLine({ row }: { row: Row }) {
+  const f = row.fork;
+  if (!f) return null;
+  if (f.ahead === null || f.behind === null) return <span class="t-ver fork-ab">⑂ 无法对比</span>;
+  return (
+    <span class="t-ver fork-ab" title={`你的 fork ${f.fullName}：领先上游 ${f.ahead} 个提交，落后 ${f.behind} 个`}>
+      ⑂ <span class={f.ahead ? 'ahead' : ''}>↑{f.ahead}</span> <span class={f.behind ? 'behind' : ''}>↓{f.behind}</span>
+    </span>
+  );
+}

@@ -13,7 +13,7 @@ import {
   RepoName,
   SearchBox,
   Tags,
-  VIEW_META,
+  KindSwitch,
   Version,
   scrollIfSelected,
   starDate,
@@ -24,7 +24,7 @@ import './style.css';
 
 /** 聚光灯：像搜索引擎一样，以一个大搜索框为中心，结果是宽松的单列 */
 function Spotlight() {
-  const { rows, total, facets, filter, setFilter, selected, open, allRows } = useDashboard();
+  const { rows, total, facets, filter, setFilter, selected, open, allRows, kind, viewMeta } = useDashboard();
   const topCats = facets.categories.filter((c) => c.depth === 0 && c.path !== UNCATEGORIZED).sort((a, b) => b.count - a.count).slice(0, 8);
   return (
     <div class="sp-app">
@@ -33,16 +33,30 @@ function Spotlight() {
         <AppearanceMenu />
       </div>
       <section class="sp-hero">
-        <div class="sp-logo">★</div>
-        <h1>
-          你收藏了 <span class="sp-num">{allRows.length}</span> 个项目
-        </h1>
-        <p class="muted">
-          {facets.views.needs_note} 个还没写笔记 · {facets.views.updates} 个有新版本 · {facets.categories.filter((c) => c.depth === 0).length} 个分类
-        </p>
+        <div class="sp-logo">{kind === 'forks' ? '⑂' : '★'}</div>
+        <KindSwitch />
+        {kind === 'forks' ? (
+          <>
+            <h1>
+              你有 <span class="sp-num">{allRows.length}</span> 个 Fork
+            </h1>
+            <p class="muted">
+              {facets.views.changed} 个有自己的改动 · {facets.views.behind} 个落后上游 · {facets.views.untouched} 个从未修改
+            </p>
+          </>
+        ) : (
+          <>
+            <h1>
+              你收藏了 <span class="sp-num">{allRows.length}</span> 个项目
+            </h1>
+            <p class="muted">
+              {facets.views.needs_note} 个还没写笔记 · {facets.views.updates} 个有新版本 · {facets.categories.filter((c) => c.depth === 0).length} 个分类
+            </p>
+          </>
+        )}
         <SearchBox size="large" placeholder="想找什么？试试「go 限流」「#在用」「数据库」" />
         <div class="sp-quick">
-          {VIEW_META.filter(([v]) => v !== 'all' && facets.views[v] > 0).map(([v, icon, label]) => (
+          {viewMeta.filter(([v]) => v !== 'all' && facets.views[v] > 0).map(([v, icon, label]) => (
             <button key={v} class={`chip${filter.view === v ? ' on' : ''}`} onClick={() => setFilter({ view: filter.view === v ? 'all' : v })}>
               {icon} {label} {facets.views[v]}
             </button>

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { browser } from 'wxt/browser';
 import { db, stripLocal, type LiveRow } from '@/core/db';
 import { buildExportJson } from '@/core/export';
-import { DEFAULT_FILTER, applyFilter, buildRows, describeFilter, facets, type Filter } from '@/core/filters';
+import { DEFAULT_FILTER, applyFilter, buildForkRows, buildRows, describeFilter, facets, type Filter } from '@/core/filters';
 import { send, type Taxonomy } from '@/core/messages';
 import type { RepoRecord } from '@/core/model';
 import { buildReadme } from '@/core/readme';
@@ -21,6 +21,8 @@ import { usePrefs } from '@/ui/prefs';
 import '@/ui/pages.css';
 import { widgetCss } from '@/ui/widget-css';
 import { Drawer } from './Drawer';
+import { useForks } from './useForks';
+import { FORK_VIEW_META, VIEW_META } from '@/themes/_kit/controls';
 import './dashboard.css';
 import { rowId, repoUrl } from '@/core/model';
 
@@ -59,6 +61,8 @@ function App() {
     { at: undefined, error: undefined } as { at?: string; error?: string | null },
   );
 
+  const [kind, setKindState] = useState<'stars' | 'forks'>(() => (location.hash.includes('forks') ? 'forks' : 'stars'));
+  const forks = useForks(kind === 'forks');
   const [filter, setFilterState] = useState<Filter>(() => {
     const q = new URLSearchParams(location.hash.slice(1)).get('q');
     return { ...DEFAULT_FILTER, q: q ?? '' };
@@ -108,12 +112,16 @@ function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const allRows = useMemo(() => buildRows(records, lives), [records, lives]);
-  const fc = useMemo(() => facets(allRows, filter.status), [allRows, filter.status]);
+  const allRows = useMemo(
+    () => (kind === 'forks' ? buildForkRows(forks.scan?.items ?? [], records, lives) : buildRows(records, lives)),
+    [kind, forks.scan, records, lives],
+  );
+  const fc = useMemo(() => facets(allRows, filter.status, kind), [allRows, filter.status, kind]);
   const list = useMemo(() => {
-    const filtered = applyFilter(allRows, filter);
+    // Fork 模式不按 Star 状态筛选（fork 对应的记录可能已取消 Star）
+    const filtered = applyFilter(allRows, kind === 'forks' ? { ...filter, status: 'all' } : filter);
     return theme.arrange ? theme.arrange(filtered) : filtered;
-  }, [allRows, filter, theme]);
+  }, [allRows, filter, theme, kind]);
   const shown = theme.paginate === false ? list : list.slice(0, limit);
   // 编辑器里的可选分类：只用实际存在的分类（不含侧栏为汇总生成的父级），按使用次数排序
   const taxonomy: Taxonomy = useMemo(() => {
@@ -184,7 +192,31 @@ function App() {
           ? `待同步 ${pending}`
           : `✓ 已同步${syncInfo.at ? ` · ${new Date(syncInfo.at).toLocaleTimeString()}` : ''}`);
 
+  const setKind = (k: 'stars' | 'forks') => {
+    if (k === kind) return;
+    setKindState(k);
+    // 两种模式的视图不同：切换时回到「全部」
+    setFilterState((f) => ({ ...f, view: 'all' }));
+    setLimit(PAGE);
+    setDetail(null);
+    setSelected(null);
+    history.replaceState(null, '', k === 'forks' ? '#forks' : location.pathname);
+  };
+
   const ctx: DashboardCtx = {
+    kind,
+    setKind,
+    viewMeta: kind === 'forks' ? FORK_VIEW_META : VIEW_META,
+    forks: {
+      configured: !!forks.auth,
+      scope: forks.auth?.scope ?? 'public',
+      canWrite: !!forks.auth?.write,
+      token: forks.auth?.token ?? '',
+      scannedAt: forks.scan?.scannedAt ?? null,
+      progress: forks.progress,
+      error: forks.error,
+      rescan: forks.rescan,
+    },
     rows: shown,
     total: list.length,
     hasMore: list.length > shown.length,

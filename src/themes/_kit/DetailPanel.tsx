@@ -9,6 +9,8 @@ import { dismissUpdate } from '@/core/sync';
 import { avatarUrl } from '@/ui/lang-colors';
 import { NoteEditor } from '@/ui/NoteEditor';
 import { loadReadme } from './readme';
+import { FORK_GROUPS, compareUrl, groupOf, repoSettingsUrl, syncForkPageUrl } from '@/core/forks';
+import { GitHubClient } from '@/core/github-api';
 import { useDashboard, type DetailTab } from './context';
 
 interface Props {
@@ -93,6 +95,8 @@ export function DetailPanel({ row, closable = true }: Props) {
           </div>
         </div>
 
+        {row.fork && <ForkBanner row={row} />}
+
         {confirmUnstar && starred && (
           <div class="dr-banner warn">
             确定取消 Star {rec.fullName}{rec.platform && rec.platform !== 'github' ? `（${platformLabel(rec.platform)}）` : ''}？你的笔记会保留，之后可以随时重新 Star。
@@ -166,7 +170,8 @@ export function DetailPanel({ row, closable = true }: Props) {
               taxonomy={taxonomy}
               autoFocus
               onSave={async (v) => {
-                await send({ type: 'SAVE_NOTE', fullName: rec.fullName, platform: rec.platform, ...v });
+                if (row.fork) await send({ type: 'SAVE_FORK_NOTE', source: rec.fullName, fork: row.fork.fullName, ...v });
+                else await send({ type: 'SAVE_NOTE', fullName: rec.fullName, platform: rec.platform, ...v });
                 onTab('readme');
               }}
               onCancel={() => onTab('readme')}
@@ -188,6 +193,82 @@ export function DetailPanel({ row, closable = true }: Props) {
             <div class="markdown-body" dangerouslySetInnerHTML={{ __html: readme.html }} />
           )}
         </div>
+    </div>
+  );
+}
+
+/** Fork 模式：你的 fork 和上游的差异 + 同步 / 对比 / 删除 */
+function ForkBanner({ row }: { row: Row }) {
+  const f = row.fork!;
+  const { forks } = useDashboard();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const total = Math.max(1, (f.ahead ?? 0) + (f.behind ?? 0));
+  const group = groupOf(f);
+
+  const syncUpstream = async () => {
+    if (!forks.canWrite) {
+      window.open(syncForkPageUrl(f), '_blank');
+      return;
+    }
+    setBusy(true);
+    setMsg('');
+    try {
+      const r = await new GitHubClient(forks.token).mergeUpstream(f.fullName, f.branch);
+      setMsg(r.message || '已同步');
+      forks.rescan();
+    } catch (e) {
+      const m = e instanceof Error ? e.message : String(e);
+      setMsg(/409/.test(m) ? '有冲突，不能自动同步：请到 GitHub 上处理' : /403|404/.test(m) ? '令牌没有写权限：请到 GitHub 页面上同步' : m);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div class="fork-panel">
+      <div class="fp-head">
+        <span>
+          ⑂ 你的 fork{' '}
+          <a href={`https://github.com/${f.fullName}`} target="_blank" rel="noopener noreferrer">
+            {f.fullName}
+          </a>
+          {f.private && <span class="badge muted">私有</span>}
+        </span>
+        <span class="muted small">{FORK_GROUPS.find((g) => g.id === group)?.title}</span>
+      </div>
+      {f.ahead !== null && f.behind !== null ? (
+        <div class="fp-ab">
+          <div class="bar">
+            <span class="ahead" style={{ width: `${(f.ahead / total) * 100}%` }} />
+            <span class="behind" style={{ width: `${(f.behind / total) * 100}%` }} />
+          </div>
+          <div class="lbl">
+            <span>领先上游 {f.ahead} 个提交</span>
+            <span>落后 {f.behind} 个</span>
+          </div>
+        </div>
+      ) : (
+        <p class="muted small">{f.error ? `无法对比：${f.error}` : '上游已删除、改为私有或分支不一致，无法对比'}</p>
+      )}
+      <div class="row">
+        {f.parent && (f.behind ?? 0) > 0 && (
+          <button class="btn" disabled={busy} title={forks.canWrite ? '把上游的更新合并到你的 fork' : '在 GitHub 页面上点「Sync fork」'} onClick={() => void syncUpstream()}>
+            {busy ? '同步中…' : forks.canWrite ? '同步上游' : '同步上游 ↗'}
+          </button>
+        )}
+        {f.parent && (
+          <a class="btn ghost" href={compareUrl(f)} target="_blank" rel="noopener noreferrer">
+            对比上游
+          </a>
+        )}
+        {group === 'untouched' && (
+          <a class="btn ghost" href={repoSettingsUrl(f)} target="_blank" rel="noopener noreferrer" title="仓库设置页最下面可以删除（插件不会直接删除）">
+            去删除 ↗
+          </a>
+        )}
+        {msg && <span class="muted small">{msg}</span>}
+      </div>
     </div>
   );
 }

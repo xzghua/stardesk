@@ -225,3 +225,25 @@
 .notice-steps { padding-left: 18px; margin: 8px 0 12px; display: flex; flex-direction: column; gap: 4px; }
 .notice-pop .row { gap: 8px; }
 .dr-head .t .pf-badge { margin-right: 6px; vertical-align: -1px; }
+
+/* Star / Fork 切换 */
+.kind-switch { display: inline-flex; padding: 2px; gap: 2px; margin-left: 6px; border: 1px solid var(--borderColor-default); border-radius: 999px; background: var(--bgColor-muted); vertical-align: middle; }
+.kind-switch button { border: 0; border-radius: 999px; padding: 3px 10px; background: transparent; color: var(--fgColor-muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.kind-switch button.on { background: var(--bgColor-default); color: var(--gsn-accent-fg); box-shadow: 0 0 0 1px var(--gsn-accent-border, var(--borderColor-default)); }
+.kind-switch button:hover:not(.on) { color: var(--fgColor-default); }
+.sp-hero .kind-switch { margin: 0 0 10px; font-size: 13px; }
+
+/* 卡片上的 fork 领先 / 落后 */
+.fork-ab { font-variant-numeric: tabular-nums; }
+.fork-ab .ahead { color: var(--gsn-accent-fg); font-weight: 600; }
+.fork-ab .behind { color: var(--fgColor-attention, #9a6700); font-weight: 600; }
+
+/* 详情里的 fork 面板 */
+.fork-panel { margin: 12px 16px 4px; padding: 12px 14px; border: 1px solid var(--borderColor-default); border-radius: 14px; background: var(--bgColor-muted); display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.fork-panel a { color: inherit; font-weight: 600; }
+.fp-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fp-ab { display: flex; flex-direction: column; gap: 4px; }
+.fp-ab .bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--bgColor-default); }
+.fp-ab .bar .ahead { background: var(--gsn-grad); }
+.fp-ab .bar .behind { background: color-mix(in srgb, var(--fgColor-attention, #9a6700) 70%, transparent); }
+.fp-ab .lbl { display: flex; justify-content: space-between; color: var(--fgColor-muted); font-size: 12px; }

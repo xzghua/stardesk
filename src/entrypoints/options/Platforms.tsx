@@ -685,7 +685,7 @@ export function ForkSection({ cfg }: { cfg: AccountsConfig }) {
         </button>
         {gh?.forkToken && (
           <>
-            <a class="btn" href="/forks.html">
+            <a class="btn" href="/dashboard.html#forks">
               打开我的 Fork →
             </a>
             <button class="btn ghost" onClick={() => void remove()}>
