@@ -25,6 +25,7 @@ import { testConnection, newRepoUrl, newTokenUrl, type Check } from './connectio
 import { ImportPanel } from './ImportPanel';
 import { ForgeAccounts, ForkSection, StoresSection, storeText, useConfig } from './Platforms';
 import { PlatformBadge } from '@/ui/PlatformBadge';
+import { Select } from '@/ui/Select';
 import './options.css';
 
 document.head.append(Object.assign(document.createElement('style'), { textContent: widgetCss }));
@@ -730,16 +731,10 @@ function AiSection({ fullRepo }: { fullRepo: string }) {
       <h3>🤖 AI 整理（MCP）</h3>
       <p class="muted small">把提示词复制给你常用的 AI 编程工具，它会自动完成配置和整理。AI 写的描述标为「待确认」，不会覆盖你写的内容。</p>
       <div class="ai-opts">
-        <label class="src-dir">
+        <span class="src-dir">
           AI 工具
-          <select class="text agent-select" value={agent} onChange={(e) => setAgent(e.currentTarget.value as Agent)}>
-            {AGENTS.map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
+          <Select<Agent> value={agent} onChange={setAgent} options={AGENTS.map(([value, label]) => ({ value, label }))} width={200} />
+        </span>
         <div class="seg-tabs">
           <button class={mode === 'git' ? 'on' : ''} onClick={() => setMode('git')}>
             本地克隆（免令牌）

@@ -64,7 +64,6 @@ b.ok { color: var(--fgColor-success); }
 .copy-btn.done { color: var(--fgColor-success); border-color: color-mix(in srgb, var(--fgColor-success) 40%, transparent); }
 .manual { margin-top: 12px; font-size: 13px; }
 .manual summary { cursor: pointer; color: var(--fgColor-muted); }
-select.text.agent-select { width: auto; padding: 5px 28px 5px 10px; font-size: 12px; cursor: pointer; }
 
 /* 平台账号 / 存储位置 */
 .pf-row { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid color-mix(in srgb, var(--borderColor-default) 60%, transparent); }
