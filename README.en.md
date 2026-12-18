@@ -7,7 +7,7 @@
 **Your GitHub Stars, remembered — never forget why you starred a repo again**
 
 Jot down a line the moment you star a repo, and see your note right on the repo page next time.<br/>
-Nested categories, tags, release alerts and 8 full-page layouts. Your data lives in **your own private GitHub repo**.
+Nested categories, tags, release alerts and 8 full-page layouts. Your data lives in **your own GitHub repo** (private recommended — or public, to share your curated list).
 
 [![version](https://img.shields.io/badge/version-0.3.0-7c3aed)](https://github.com/xzghua/stardesk/releases)
 [![license](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
@@ -85,7 +85,7 @@ The AI only touches your local clone and pushes with your existing git credentia
 ## Where your data lives
 
 ```
-my-github-stars/            ← your own private GitHub repo
+my-github-stars/            ← your own GitHub repo (private recommended)
 ├── README.md               ← auto-generated index by category
 └── repos/
     └── gofiber__fiber.json ← one JSON file per repo
@@ -104,9 +104,9 @@ pnpm install && pnpm build      # Edge: pnpm build:edge
 
 1. Open `chrome://extensions`, enable **Developer mode**
 2. **Load unpacked** → select `dist/chrome-mv3`
-3. The **setup wizard** opens: create a private repo → create a fine-grained token → import your stars
+3. The **setup wizard** opens: create a notes repo (private recommended) → create a fine-grained token → import your stars
 
-Token permissions: *Repository access* → only your private repo; *Contents*: Read and write; *Starring* (account): Read and write (optional, for importing / unstarring).
+Token permissions: *Repository access* → only your notes repo; *Contents*: Read and write; *Starring* (account): Read and write (optional, for importing / unstarring).
 
 ## Development
 

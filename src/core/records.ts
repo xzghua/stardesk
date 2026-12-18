@@ -262,7 +262,7 @@ export function parseRemoteRecord(text: string): RepoRecord | null {
   };
 }
 
-/** 写入私密仓库的 JSON 文本（固定字段顺序，便于 diff） */
+/** 写入笔记仓库的 JSON 文本（固定字段顺序，便于 diff） */
 export function serializeRecord(rec: RepoRecord): string {
   const out: RepoRecord = {
     schema: rec.schema,

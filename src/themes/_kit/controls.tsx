@@ -376,7 +376,7 @@ export function ConfigBanner() {
   if (sync.configured) return null;
   return (
     <div class="glass config-banner">
-      还没有配置私密仓库，笔记目前只保存在本机。<a href="/options.html">去设置 →</a>
+      还没有配置笔记仓库，笔记目前只保存在本机。<a href="/options.html">去设置 →</a>
     </div>
   );
 }

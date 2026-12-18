@@ -65,7 +65,7 @@ export function isForkPage(pathname: string): RepoPath | null {
   return p && p.rest.length === 1 && p.rest[0] === 'fork' ? p : null;
 }
 
-/** 私密仓库中的文件路径。owner 不允许包含下划线，所以 "__" 分隔无歧义。 */
+/** 笔记仓库中的文件路径。owner 不允许包含下划线，所以 "__" 分隔无歧义。 */
 export function repoFilePath(fullName: string): string {
   const [owner, repo] = fullName.split('/');
   return `repos/${owner}__${repo}.json`;

@@ -2,7 +2,7 @@ import { UNCATEGORIZED, type RepoRecord } from './model';
 import { fmtDate, fmtVersion } from './format';
 import { lastActionAt } from './records';
 
-/** 生成私密仓库的 README.md：按分类列出全部项目，在 GitHub 上直接可读 */
+/** 生成笔记仓库的 README.md：按分类列出全部项目，在 GitHub 上直接可读 */
 export function buildReadme(records: RepoRecord[], generatedAt: string): string {
   const groups = new Map<string, RepoRecord[]>();
   for (const r of records) {

@@ -43,7 +43,7 @@ export async function enqueueRecord(fullName: string): Promise<void> {
   });
 }
 
-/** 仓库改名后，私密仓库里旧文件需要删除（下次同步时一并提交） */
+/** 仓库改名后，笔记仓库里旧文件需要删除（下次同步时一并提交） */
 async function markDeleted(oldFullName: string): Promise<void> {
   const list = (await kvGet<string[]>('pendingDeletes')) ?? [];
   const path = repoFilePath(oldFullName);
@@ -51,7 +51,7 @@ async function markDeleted(oldFullName: string): Promise<void> {
 }
 
 /**
- * 记录仓库改名：本地换成新名字（旧名字记入 formerNames），并安排删除私密仓库里的旧文件。
+ * 记录仓库改名：本地换成新名字（旧名字记入 formerNames），并安排删除笔记仓库里的旧文件。
  * 返回改名后的记录；名字没变返回原记录。
  */
 export async function recordRename(rec: RepoRecord, newFullName: string): Promise<RepoRecord> {
@@ -103,7 +103,7 @@ async function storeRef(client: GitHubClient, s: Settings): Promise<StoreRef> {
 
 async function doSync(): Promise<SyncResult> {
   const s = await getSettings();
-  if (!s) return { pushed: 0, pulled: 0, skipped: '尚未配置令牌和私密仓库' };
+  if (!s) return { pushed: 0, pulled: 0, skipped: '尚未配置令牌和笔记仓库' };
   const client = new GitHubClient(s.token);
   const result: SyncResult = { pushed: 0, pulled: 0 };
   const due = await db.outbox.where('nextAttemptAt').belowOrEqual(Date.now()).toArray();
@@ -203,10 +203,10 @@ async function pullInto(client: GitHubClient, ref: StoreRef, head: string): Prom
   return updated;
 }
 
-/** 强制整包重新拉取（设置页"从私密仓库导入"） */
+/** 强制整包重新拉取（设置页"从笔记仓库导入"） */
 export async function importFromRemote(): Promise<SyncResult> {
   const s = await getSettings();
-  if (!s) throw new Error('请先配置令牌和私密仓库');
+  if (!s) throw new Error('请先配置令牌和笔记仓库');
   const client = new GitHubClient(s.token);
   const ref = await storeRef(client, s);
   await kvSet(lastHeadKey(ref), null);

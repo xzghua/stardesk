@@ -1,4 +1,4 @@
-/** 私密仓库里每个 JSON 文件的结构版本。改动结构时 +1 并写迁移。 */
+/** 笔记仓库里每个 JSON 文件的结构版本。改动结构时 +1 并写迁移。 */
 export const SCHEMA_VERSION = 1;
 
 export const DEFAULT_STORE_REPO = 'my-github-stars';
@@ -39,7 +39,7 @@ export interface RepoSnapshot {
   version: RepoVersion;
 }
 
-/** 私密仓库 repos/{owner}__{repo}.json 的内容 */
+/** 笔记仓库 repos/{owner}__{repo}.json 的内容 */
 export interface RepoRecord {
   schema: number;
   /** GitHub 仓库数字 ID，改名后不变；元数据采集完成前为 null */
@@ -70,16 +70,16 @@ export interface LocalRecord extends RepoRecord {
 
 export interface Settings {
   token: string;
-  /** 私密仓库 owner（用户名或组织名） */
+  /** 笔记仓库 owner（用户名或组织名） */
   storeOwner: string;
-  /** 私密仓库名 */
+  /** 笔记仓库名 */
   storeRepo: string;
 }
 
 export const recordKey = (fullName: string): string => fullName.toLowerCase();
 
 /**
- * 仓库最新状态（仅本地缓存，不同步到私密仓库）：用于新版本提醒和健康度。
+ * 仓库最新状态（仅本地缓存，不同步到笔记仓库）：用于新版本提醒和健康度。
  * 由后台定期刷新。
  */
 export interface RepoLive {

@@ -176,7 +176,7 @@ function App() {
   const syncText =
     syncMsg ||
     (!configured
-      ? '未配置私密仓库，仅存本机'
+      ? '未配置笔记仓库，仅存本机'
       : syncInfo.error
         ? '⚠ 同步出错'
         : pending
@@ -318,7 +318,7 @@ function App() {
               ) : (
                 <>
                   <p class="muted small">
-                    从 GitHub 拉取你的全部 Star，补齐本地没有的项目、识别改过名的仓库。已有的笔记不会被改动。全部完成后合并成一次提交同步到私密仓库。
+                    从 GitHub 拉取你的全部 Star，补齐本地没有的项目、识别改过名的仓库。已有的笔记不会被改动。全部完成后合并成一次提交同步到笔记仓库。
                   </p>
                   <div class="progress">
                     <div style={{ width: importing.done ? '100%' : `${Math.min(95, importing.page * 12)}%` }} />

@@ -2,7 +2,7 @@
 
 「StarDesk」浏览器插件的 MCP 服务：让本地 AI 助手（Claude Code、Cursor、Claude Desktop 等）**搜索**你的 Star 收藏，并帮你**整理**——补写描述、归类、打标签。
 
-数据就在你自己的私密仓库（默认 `my-github-stars`）里：
+数据就在你自己的笔记仓库（默认 `my-github-stars`）里：
 
 - `repos/{owner}__{repo}.json`：每个 Star 的项目一条记录
 - `README.md`：自动生成的索引
@@ -30,7 +30,7 @@ MCP 服务读写这个仓库（本地 clone + 系统 git，或 GitHub API）；�
 
 ### 方式一：本地 clone（推荐，不用给令牌）
 
-先把私密仓库 clone 到本地，再让 MCP 服务读写这个文件夹：
+先把笔记仓库 clone 到本地，再让 MCP 服务读写这个文件夹：
 
 ```bash
 git clone git@github.com:<你>/my-github-stars.git ~/my-github-stars
@@ -64,8 +64,8 @@ claude mcp add stardesk -e STARS_REPO=owner/my-github-stars -- node <项目路�
 
 | 变量 | 说明 |
 | --- | --- |
-| `GITHUB_TOKEN` | 与插件相同的 fine-grained 令牌：对私密仓库有 **Contents 读写** 权限（公开仓库默认可读，用于读取 README） |
-| `STARS_REPO` | 私密仓库，格式 `owner/name`，如 `octocat/my-github-stars` |
+| `GITHUB_TOKEN` | 与插件相同的 fine-grained 令牌：对笔记仓库有 **Contents 读写** 权限（公开仓库默认可读，用于读取 README） |
+| `STARS_REPO` | 笔记仓库，格式 `owner/name`，如 `octocat/my-github-stars` |
 
 ```bash
 claude mcp add stardesk \
@@ -135,10 +135,10 @@ gh CLI 方式把 `env` 换成 `{ "STARS_REPO": "owner/my-github-stars" }`；令�
 ## 安全说明
 
 - **不会覆盖你自己写的内容**：你亲手写过的描述、已经设置的分类，AI 默认不会改动（`update_notes` 结果中的 `skipped` 会列出被保护的字段）；标签只会合并、不会删除。只有你明确要求、AI 传入 `overwrite: true` 时才会覆盖。
-- **AI 写的描述需要你确认**：AI 写入的描述在插件中显示为「待确认」，在私密仓库 README 中标记为 🤖 AI 整理；你在插件里编辑或确认后才算你自己的内容。
-- **不会新增或删除收藏**：只修改私密仓库里已有的记录；不在收藏中的项目会返回 `not_found`。Star / 取消 Star 仍由插件记录。
+- **AI 写的描述需要你确认**：AI 写入的描述在插件中显示为「待确认」，在笔记仓库 README 中标记为 🤖 AI 整理；你在插件里编辑或确认后才算你自己的内容。
+- **不会新增或删除收藏**：只修改笔记仓库里已有的记录；不在收藏中的项目会返回 `not_found`。Star / 取消 Star 仍由插件记录。
 - **只访问你配置的仓库**：写操作只针对 `STARS_DIR`（本地 clone）或 `STARS_REPO`；`get_readme` 只读取公开仓库的 README。
-- 所有修改都是私密仓库里的普通 git 提交（提交信息 `agent: 整理 N 个项目`），可以随时在 GitHub 上查看或回滚。
+- 所有修改都是笔记仓库里的普通 git 提交（提交信息 `agent: 整理 N 个项目`），可以随时在 GitHub 上查看或回滚。
 
 ## 开发
 

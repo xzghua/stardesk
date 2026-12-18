@@ -22,7 +22,7 @@ export function ForkFields({ initial, taxonomy, onChange }: Props) {
     <div class="fork-box">
       <div class="field-label">
         <span>📌 我的描述（StarDesk）</span>
-        <span class="hint">只存到你的私密仓库，不会写进 GitHub</span>
+        <span class="hint">只存到你的笔记仓库，不会写进 GitHub</span>
       </div>
       <textarea
         class="note"

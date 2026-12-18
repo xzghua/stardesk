@@ -9,7 +9,7 @@ export async function getSettings(): Promise<Settings | null> {
   return s && s.token && s.storeOwner && s.storeRepo ? s : null;
 }
 
-/** 只取令牌（可能还没配置私密仓库），用于采集公开仓库元数据 */
+/** 只取令牌（可能还没配置笔记仓库），用于采集公开仓库元数据 */
 export async function getToken(): Promise<string> {
   const got = await browser.storage.local.get(KEY);
   return (got[KEY] as Settings | undefined)?.token ?? '';

@@ -1,5 +1,5 @@
 /**
- * 私密仓库读写（浏览器插件与 MCP 服务共用，只依赖 fetch）。
+ * 笔记仓库读写（浏览器插件与 MCP 服务共用，只依赖 fetch）。
  *
  * 写：Git Data API，一次提交写入任意多个文件（导入 1000 个 Star 也只有 1 个 commit）
  * 读：首次整包下载 zipball；之后用 compare 只拉变化的文件
@@ -26,7 +26,7 @@ export async function ensureHead(client: GitHubClient, ref: StoreRef): Promise<s
   if (head) return head;
   await client.putFile(ref.owner, ref.repo, 'README.md', '# 我的 StarDesk\n', 'init');
   const after = await client.getBranchHead(ref.owner, ref.repo, ref.branch);
-  if (!after) throw new Error('初始化私密仓库失败');
+  if (!after) throw new Error('初始化笔记仓库失败');
   return after;
 }
 

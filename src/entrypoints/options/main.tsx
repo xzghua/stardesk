@@ -63,7 +63,7 @@ function App() {
 
 // ───────────────────────── 设置向导 ─────────────────────────
 
-const STEPS = ['欢迎', '创建私密仓库', '创建令牌', '导入历史 Star', '完成'];
+const STEPS = ['欢迎', '创建笔记仓库', '创建令牌', '导入历史 Star', '完成'];
 
 function Wizard({ initial, onFinish }: { initial: Settings | null; onFinish: (s: Settings) => void }) {
   const [step, setStep] = useState(0);
@@ -113,10 +113,10 @@ function Wizard({ initial, onFinish }: { initial: Settings | null; onFinish: (s:
             <ul class="wz-list">
               <li>⭐ 在 GitHub 上点 Star，弹出输入框写描述、分类、标签，原生 Star 照常完成</li>
               <li>📌 以后再打开这个项目，页面上直接显示你当时写的笔记</li>
-              <li>🔒 笔记存在<b>你自己的 GitHub 私密仓库</b>里，没有任何第三方服务器</li>
+              <li>🔒 笔记存在<b>你自己的 GitHub 仓库</b>里，没有任何第三方服务器</li>
               <li>🤖 可选：让本机的 AI（Claude Code 等）帮你批量整理</li>
             </ul>
-            <p class="muted">接下来 3 步，大约 2 分钟：创建私密仓库 → 创建令牌 → 导入以前的 Star。</p>
+            <p class="muted">接下来 3 步，大约 2 分钟：创建笔记仓库 → 创建令牌 → 导入以前的 Star。</p>
             <div class="wz-actions">
               <button class="btn primary" onClick={() => setStep(1)}>
                 开始设置 →
@@ -127,14 +127,16 @@ function Wizard({ initial, onFinish }: { initial: Settings | null; onFinish: (s:
 
         {step === 1 && (
           <>
-            <h2>创建一个私密仓库，用来存笔记</h2>
-            <p class="muted">每个项目的笔记是一个 JSON 文件，插件还会自动生成一份按分类整理的 README，在 GitHub 上直接可读。</p>
+            <h2>创建一个仓库，用来存笔记</h2>
+            <p class="muted">
+              每个项目的笔记是一个 JSON 文件，插件还会自动生成一份按分类整理的 README。<b>建议设为私有</b>；如果想把收藏清单分享出去，公开也可以。
+            </p>
             <div class="field-label">仓库名</div>
             <input class="text" value={repo} onInput={(e) => setRepo(e.currentTarget.value)} />
             <div class="muted small" style="margin-top:4px">也可以填 owner/name 使用组织下的仓库。已经有仓库的话直接下一步。</div>
             <div class="wz-actions">
               <a class="btn primary" href={newRepoUrl(repo.split('/').pop() || DEFAULT_STORE_REPO)} target="_blank" rel="noopener noreferrer">
-                在 GitHub 上创建（已预填为 Private）↗
+                在 GitHub 上创建 ↗
               </a>
               <button class="btn" onClick={() => setStep(2)}>
                 我已创建，下一步 →
@@ -329,10 +331,10 @@ function SettingsView({ settings, onRerun, onChange }: { settings: Settings | nu
       {msg && <div class={`st-msg ${msg.kind}`}>{msg.text}</div>}
 
       <section class="st-card glass-panel">
-        <h3>🔗 账号与私密仓库</h3>
+        <h3>🔗 账号与笔记仓库</h3>
         {settings ? (
           <div class="kv">
-            <span>私密仓库</span>
+            <span>笔记仓库</span>
             <a href={`https://github.com/${fullRepo}`} target="_blank" rel="noopener noreferrer">
               {fullRepo} ↗
             </a>
@@ -345,7 +347,7 @@ function SettingsView({ settings, onRerun, onChange }: { settings: Settings | nu
         {checks && <CheckList checks={checks} />}
         {editing && (
           <div class="st-edit">
-            <div class="field-label">私密仓库</div>
+            <div class="field-label">笔记仓库</div>
             <input class="text" value={repo} onInput={(e) => setRepo(e.currentTarget.value)} />
             <div class="field-label">新令牌（留空则沿用当前令牌）</div>
             <input class="text" style="-webkit-text-security:disc" autocomplete="off" value={token} onInput={(e) => setToken(e.currentTarget.value)} />
@@ -400,15 +402,15 @@ function SettingsView({ settings, onRerun, onChange }: { settings: Settings | nu
           <button
             class="btn"
             disabled={busy || !settings}
-            title="换电脑或重装后用：从私密仓库重新拉取全部笔记"
+            title="换电脑或重装后用：从笔记仓库重新拉取全部笔记"
             onClick={() =>
               void act(async () => {
                 const r = await importFromRemote();
-                return r.error ? { kind: 'bad', text: r.error } : { kind: 'ok', text: `已从私密仓库恢复 ${r.pulled} 条` };
+                return r.error ? { kind: 'bad', text: r.error } : { kind: 'ok', text: `已从笔记仓库恢复 ${r.pulled} 条` };
               })
             }
           >
-            从私密仓库恢复
+            从笔记仓库恢复
           </button>
         </div>
       </section>
@@ -615,32 +617,87 @@ function CopyBlock({ text, title }: { text: string; title?: string }) {
 }
 
 type McpMode = 'git' | 'gh' | 'token';
+type Agent = 'auto' | 'claude-code' | 'codex' | 'cursor' | 'gemini' | 'windsurf' | 'vscode';
 
-function setupPrompt(mode: McpMode, repo: string, srcDir: string): string {
+const AGENTS: [Agent, string][] = [
+  ['auto', '通用（自动识别）'],
+  ['claude-code', 'Claude Code'],
+  ['codex', 'Codex CLI'],
+  ['cursor', 'Cursor'],
+  ['gemini', 'Gemini CLI'],
+  ['windsurf', 'Windsurf'],
+  ['vscode', 'VS Code'],
+];
+
+/** MCP 服务的启动参数（所有工具通用） */
+function serverSpec(mode: McpMode, repo: string, srcDir: string) {
+  const name = repo.split('/')[1] ?? 'my-github-stars';
+  const env: Record<string, string> =
+    mode === 'git' ? { STARS_DIR: `$HOME/${name}` } : mode === 'gh' ? { STARS_REPO: repo } : { GITHUB_TOKEN: '<你的令牌>', STARS_REPO: repo };
+  return { command: 'node', args: [`${srcDir.replace(/^~(?=\/|$)/, '$HOME')}/mcp/dist/index.js`], env };
+}
+
+const json = (o: unknown) => JSON.stringify(o, null, 2);
+
+/** 第 5 步：把 MCP 注册到所选 AI 工具 */
+function registerStep(agent: Agent, spec: ReturnType<typeof serverSpec>): string {
+  const envFlags = Object.entries(spec.env).map(([k, v]) => `-e ${k}=${v}`).join(' ');
+  const block = json({ mcpServers: { stardesk: spec } });
+  const abs = '（配置文件里不能用 $HOME，换成实际的绝对路径）';
+  switch (agent) {
+    case 'claude-code':
+      return `5. 注册 MCP（已注册过 stardesk 就先执行 \`claude mcp remove stardesk\`）：
+   \`claude mcp add stardesk --scope user ${envFlags} -- ${spec.command} ${spec.args.join(' ')}\`
+6. 执行 \`claude mcp list\` 确认 stardesk 状态正常。`;
+    case 'codex':
+      return `5. 在 ~/.codex/config.toml 中添加（已有 [mcp_servers.stardesk] 就替换）${abs}：
+[mcp_servers.stardesk]
+command = "${spec.command}"
+args = ${JSON.stringify(spec.args)}
+env = { ${Object.entries(spec.env).map(([k, v]) => `${k} = "${v}"`).join(', ')} }
+6. 执行 \`codex mcp list\` 确认 stardesk 已配置。`;
+    case 'cursor':
+      return `5. 在 ~/.cursor/mcp.json 的 mcpServers 中加入 stardesk（文件不存在就新建，保留已有的其他服务）${abs}：
+${block}
+6. 提醒我在 Cursor 设置的 MCP 页面确认 stardesk 已启用。`;
+    case 'gemini':
+      return `5. 在 ~/.gemini/settings.json 的 mcpServers 中加入 stardesk（保留已有配置）${abs}：
+${block}
+6. 提醒我重启 Gemini CLI 后用 /mcp 确认 stardesk 已连接。`;
+    case 'windsurf':
+      return `5. 在 ~/.codeium/windsurf/mcp_config.json 的 mcpServers 中加入 stardesk（保留已有配置）${abs}：
+${block}
+6. 提醒我在 Windsurf 的 MCP 面板里刷新并确认 stardesk 已连接。`;
+    case 'vscode':
+      return `5. 在 VS Code 的用户级 mcp.json（macOS：~/Library/Application Support/Code/User/mcp.json；Windows：%APPDATA%\\Code\\User\\mcp.json）的 servers 中加入 stardesk（保留已有配置）${abs}：
+${json({ servers: { stardesk: { type: 'stdio', ...spec } } })}
+6. 提醒我在 VS Code 里执行「MCP: List Servers」确认 stardesk 已启动。`;
+    default:
+      return `5. 把下面这个 MCP 服务注册到你（当前正在运行的这个 AI 工具）自己的 MCP 配置里，保留已有配置${abs}。不确定你的配置方式就先告诉我你是哪个工具。常见方式：Claude Code 用 \`claude mcp add\`；Codex CLI 写 ~/.codex/config.toml；Cursor 写 ~/.cursor/mcp.json；Gemini CLI 写 ~/.gemini/settings.json；Windsurf 写 ~/.codeium/windsurf/mcp_config.json；VS Code 写用户级 mcp.json。
+${block}
+6. 确认 stardesk 能正常启动。`;
+  }
+}
+
+function setupPrompt(agent: Agent, mode: McpMode, repo: string, srcDir: string): string {
   const name = repo.split('/')[1] ?? 'my-github-stars';
   const notesDir = `$HOME/${name}`;
   const src = srcDir.replace(/^~(?=\/|$)/, '$HOME');
   const store = {
-    git: `4. 笔记仓库：如果 ${notesDir} 不存在，执行 \`git clone git@github.com:${repo}.git ${notesDir}\`；已存在就执行 \`git -C ${notesDir} pull\`。
-5. 注册 MCP（如果已经注册过 stardesk，先执行 \`claude mcp remove stardesk\`）：
-   \`claude mcp add stardesk --scope user -e STARS_DIR=${notesDir} -- node ${src}/mcp/dist/index.js\``,
-    gh: `4. 执行 \`gh auth status\` 确认 gh 已登录；没登录就停下来让我运行 \`gh auth login\`。
-5. 注册 MCP（如果已经注册过 stardesk，先执行 \`claude mcp remove stardesk\`）：
-   \`claude mcp add stardesk --scope user -e STARS_REPO=${repo} -- node ${src}/mcp/dist/index.js\``,
-    token: `4. 我会在下面一行给你令牌：<把令牌粘贴到这里>
-5. 注册 MCP（如果已经注册过 stardesk，先执行 \`claude mcp remove stardesk\`）：
-   \`claude mcp add stardesk --scope user -e GITHUB_TOKEN=<上面的令牌> -e STARS_REPO=${repo} -- node ${src}/mcp/dist/index.js\``,
+    git: `4. 笔记仓库：如果 ${notesDir} 不存在，执行 \`git clone git@github.com:${repo}.git ${notesDir}\`；已存在就执行 \`git -C ${notesDir} pull\`。`,
+    gh: `4. 执行 \`gh auth status\` 确认 gh 已登录；没登录就停下来让我运行 \`gh auth login\`。`,
+    token: `4. 下面的 <你的令牌> 需要换成我的 GitHub 令牌：如果我没有在这条消息里给出，先问我要。`,
   }[mode];
   return `帮我配置 StarDesk 的 MCP 服务，全程自动完成，不用逐步问我确认：
 1. 检查 node（≥ 20）、pnpm、git 是否可用；缺 pnpm 就执行 \`npm i -g pnpm\`。
 2. StarDesk 源码目录是 ${src}；如果不存在，执行 \`git clone https://github.com/xzghua/stardesk.git ${src}\`。
 3. 执行 \`pnpm -C ${src}/mcp install && pnpm -C ${src}/mcp build\`，确认生成了 ${src}/mcp/dist/index.js。
 ${store}
-6. 执行 \`claude mcp list\` 确认 stardesk 状态正常。
-完成后告诉我：重启 Claude Code，然后发送「一键整理」提示词。`;
+${registerStep(agent, serverSpec(mode, repo, srcDir))}
+完成后告诉我：需要重启或重新加载哪个工具才能生效，然后发送「一键整理」提示词。`;
 }
 
-const ORGANIZE_PROMPT = `用 stardesk MCP 把我的 GitHub 收藏整理一遍，全自动完成，中途不要停下来问我：
+const ORGANIZE_PROMPT = `用 stardesk 这个 MCP 服务把我的 GitHub 收藏整理一遍，全自动完成，中途不要停下来问我：
 1. 先调用 list_categories，了解现有的分类和标签。
 2. 循环调用 search_stars(needs_note=true, limit=20) 取一批还没写笔记的项目，直到没有剩余。
 3. 每个项目调用 get_readme(max_chars=8000)，结合仓库简介写：
@@ -652,17 +709,28 @@ const ORGANIZE_PROMPT = `用 stardesk MCP 把我的 GitHub 收藏整理一遍，
 
 function AiSection({ fullRepo }: { fullRepo: string }) {
   const [mode, setMode] = useState<McpMode>('git');
+  const [agent, setAgentState] = useState<Agent>(() => (localStorage.getItem('gsn-agent') as Agent) || 'auto');
   const [srcDir, setSrcDir] = useState(() => localStorage.getItem('gsn-src-dir') || '~/stardesk');
-  const manual = {
-    git: `git clone git@github.com:${fullRepo}.git ~/${fullRepo.split('/')[1]}\nclaude mcp add stardesk --scope user -e STARS_DIR=$HOME/${fullRepo.split('/')[1]} -- node ${srcDir}/mcp/dist/index.js`,
-    gh: `gh auth login   # 已登录可跳过\nclaude mcp add stardesk --scope user -e STARS_REPO=${fullRepo} -- node ${srcDir}/mcp/dist/index.js`,
-    token: `claude mcp add stardesk --scope user -e GITHUB_TOKEN=<令牌> -e STARS_REPO=${fullRepo} -- node ${srcDir}/mcp/dist/index.js`,
-  }[mode];
+  const setAgent = (a: Agent) => {
+    setAgentState(a);
+    localStorage.setItem('gsn-agent', a);
+  };
+  const spec = serverSpec(mode, fullRepo, srcDir);
   return (
     <section class="st-card glass-panel">
       <h3>🤖 AI 整理（MCP）</h3>
-      <p class="muted small">把下面的提示词复制给 Claude Code，它会自动完成配置和整理。AI 写的描述标为「待确认」，不会覆盖你写的内容。</p>
+      <p class="muted small">把提示词复制给你常用的 AI 编程工具，它会自动完成配置和整理。AI 写的描述标为「待确认」，不会覆盖你写的内容。</p>
       <div class="ai-opts">
+        <label class="src-dir">
+          AI 工具
+          <select class="text agent-select" value={agent} onChange={(e) => setAgent(e.currentTarget.value as Agent)}>
+            {AGENTS.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </label>
         <div class="seg-tabs">
           <button class={mode === 'git' ? 'on' : ''} onClick={() => setMode('git')}>
             本地克隆（免令牌）
@@ -686,11 +754,13 @@ function AiSection({ fullRepo }: { fullRepo: string }) {
           />
         </label>
       </div>
-      <CopyBlock title="① 一键配置（只需一次）" text={setupPrompt(mode, fullRepo, srcDir)} />
-      <CopyBlock title="② 一键整理（重启 Claude Code 后发送，以后新 Star 多了再发一次）" text={ORGANIZE_PROMPT} />
+      <CopyBlock title="① 一键配置（只需一次）" text={setupPrompt(agent, mode, fullRepo, srcDir)} />
+      <CopyBlock title="② 一键整理（配置生效后发送，以后新 Star 多了再发一次）" text={ORGANIZE_PROMPT} />
       <details class="manual">
-        <summary>手动配置命令</summary>
-        <CopyBlock text={`pnpm -C ${srcDir}/mcp install && pnpm -C ${srcDir}/mcp build\n${manual}`} />
+        <summary>手动配置</summary>
+        <CopyBlock
+          text={`# 1. 构建 MCP 服务\npnpm -C ${srcDir}/mcp install && pnpm -C ${srcDir}/mcp build\n\n# 2. 在你的 AI 工具里添加这个 MCP 服务（路径换成绝对路径）\n${json({ mcpServers: { stardesk: spec } })}`}
+        />
       </details>
     </section>
   );

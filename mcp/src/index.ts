@@ -2,7 +2,7 @@
  * StarDesk MCP 服务（stdio）。
  *
  * 让本地 AI 助手（Claude Code / Cursor / Claude Desktop）搜索你的 Star 收藏，
- * 并帮你整理描述、分类、标签。数据就在你自己的私密仓库里，插件每 5 分钟拉取一次。
+ * 并帮你整理描述、分类、标签。数据就在你自己的笔记仓库里，插件每 5 分钟拉取一次。
  *
  * 数据源：STARS_DIR（本地 clone + 系统 git，无需令牌）> GITHUB_TOKEN > gh CLI 登录凭证。
  */
@@ -248,7 +248,7 @@ server.registerTool(
           with_skipped_fields: out.results.filter((r) => r.skipped.length).length,
         },
         results: out.results,
-        ...(out.committed && out.pushed ? { notice: '已提交到私密仓库，浏览器插件会在 5 分钟内同步。' } : {}),
+        ...(out.committed && out.pushed ? { notice: '已提交到笔记仓库，浏览器插件会在 5 分钟内同步。' } : {}),
         ...(out.warning ? { warning: out.warning } : {}),
       });
     }),
@@ -280,7 +280,7 @@ async function main() {
   console.error(
     store.mode === 'git'
       ? `stardesk MCP ${VERSION} 已启动（本地仓库 ${store.label}，通过系统 git 同步）`
-      : `stardesk MCP ${VERSION} 已启动（私密仓库 ${store.label}）`,
+      : `stardesk MCP ${VERSION} 已启动（笔记仓库 ${store.label}）`,
   );
 }
 

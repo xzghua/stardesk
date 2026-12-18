@@ -2,7 +2,7 @@
  * 从环境变量解析配置。
  *
  * 三种方式（优先级从高到低）：
- * 1. STARS_DIR：私密仓库的本地 clone，用系统 git 读写（不需要给 MCP 服务任何令牌）
+ * 1. STARS_DIR：笔记仓库的本地 clone，用系统 git 读写（不需要给 MCP 服务任何令牌）
  * 2. GITHUB_TOKEN + STARS_REPO：GitHub API
  * 3. 只有 STARS_REPO：借用 gh CLI 的登录凭证（`gh auth token`）走 GitHub API
  */
@@ -31,9 +31,9 @@ const ABSOLUTE_RE = /^(?:\/|[A-Za-z]:[\\/]|\\\\)/;
 
 export const SETUP_HELP = [
   '请任选一种方式配置：',
-  '  1. 本地 clone（推荐，不需要令牌）：STARS_DIR=/绝对路径/my-github-stars —— 先 git clone 你的私密仓库，读写用你电脑上现有的 git 凭证',
+  '  1. 本地 clone（推荐，不需要令牌）：STARS_DIR=/绝对路径/my-github-stars —— 先 git clone 你的笔记仓库，读写用你电脑上现有的 git 凭证',
   '  2. gh CLI：STARS_REPO=owner/my-github-stars，并先执行 gh auth login',
-  '  3. 令牌：GITHUB_TOKEN=github_pat_xxx 和 STARS_REPO=owner/my-github-stars（fine-grained 令牌，对私密仓库有 Contents 读写权限）',
+  '  3. 令牌：GITHUB_TOKEN=github_pat_xxx 和 STARS_REPO=owner/my-github-stars（fine-grained 令牌，对笔记仓库有 Contents 读写权限）',
 ].join('\n');
 
 /**
@@ -55,7 +55,7 @@ export function parseConfig(env: Record<string, string | undefined>): Config | {
     return {
       error: token
         ? '缺少环境变量 STARS_REPO：格式为 owner/name，例如 octocat/my-github-stars。'
-        : `没有配置私密仓库。\n${SETUP_HELP}`,
+        : `没有配置笔记仓库。\n${SETUP_HELP}`,
     };
   }
   const m = STORE_RE.exec(storeRepo);

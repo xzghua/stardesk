@@ -7,7 +7,7 @@
 **GitHub Star 管家 —— 记住你为什么 Star 它**
 
 Star 的那一刻顺手写一句「这是什么」，以后再打开这个项目，页面上直接看到自己的笔记。<br/>
-多级分类、标签、新版本提醒、8 套整页主题，数据存在**你自己的 GitHub 私密仓库**里。
+多级分类、标签、新版本提醒、8 套整页主题，数据存在**你自己的 GitHub 仓库**里（建议私有）。
 
 [![version](https://img.shields.io/badge/version-0.3.0-7c3aed)](https://github.com/xzghua/stardesk/releases)
 [![license](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
@@ -85,14 +85,16 @@ GitHub 自带的 Star 只有一个「收藏」动作，没有地方写一句话�
 
 ### 🤖 让 AI 帮你整理（可以不给令牌）
 
-通过 [MCP](mcp/README.md)，本机的 Claude Code、Cursor 等 AI 工具可以读写你的收藏：读 README、补写描述、归类、打标签。
+通过 [MCP](mcp/README.md)，本机的 AI 编程工具（Claude Code、Codex CLI、Cursor、Gemini CLI、Windsurf、VS Code……）可以读写你的收藏：读 README、补写描述、归类、打标签。
+
+**最省事的方式**：在设置页选择你用的 AI 工具，复制「一键配置」和「一键整理」两段提示词发给它，剩下的它自己完成。也可以手动配置（以 Claude Code 为例）：
 
 ```bash
 git clone git@github.com:<你>/my-github-stars.git ~/my-github-stars
 claude mcp add stardesk -e STARS_DIR=$HOME/my-github-stars -- node <项目路径>/mcp/dist/index.js
 ```
 
-然后在 Claude Code 里运行 `/mcp__stardesk__organize_stars`，或直接问「我 Star 过哪些做限流的 Go 库？」。
+然后让 AI「整理我的 GitHub 收藏」，或直接问「我 Star 过哪些做限流的 Go 库？」。
 
 - **免令牌**：AI 只读写你本机克隆的文件夹，推送用的是你电脑上已有的 git 登录
 - **不覆盖你写的内容**：AI 写的描述标为「🤖 待确认」，你确认后才算数
@@ -100,7 +102,7 @@ claude mcp add stardesk -e STARS_DIR=$HOME/my-github-stars -- node <项目路径
 ## 🔒 数据存在哪
 
 ```
-my-github-stars/            ← 你自己的 GitHub 私密仓库
+my-github-stars/            ← 你自己的 GitHub 仓库（建议私有；设为公开就成了可以分享的收藏清单）
 ├── README.md               ← 自动生成：按分类列出全部项目，在 GitHub 上直接可读
 └── repos/
     ├── gofiber__fiber.json ← 每个项目一个文件：描述、分类、标签、Star 时间、当时版本
@@ -126,7 +128,7 @@ pnpm build          # Edge 用 pnpm build:edge
 
 1. 打开 `chrome://extensions`（Edge：`edge://extensions`），开启右上角「开发者模式」
 2. 点「加载已解压的扩展程序」，选择 `dist/chrome-mv3`
-3. 首次安装会自动打开**设置向导**：创建私密仓库 → 创建令牌 → 导入历史 Star，大约 2 分钟
+3. 首次安装会自动打开**设置向导**：创建笔记仓库 → 创建令牌 → 导入历史 Star，大约 2 分钟
 
 > 💡 更新代码重新构建后，要在 `chrome://extensions` 里点插件的刷新按钮 ⟳，并刷新 GitHub 页面（管理页会提醒你）。
 
@@ -135,7 +137,7 @@ pnpm build          # Edge 用 pnpm build:edge
 
 创建 [Fine-grained token](https://github.com/settings/personal-access-tokens/new)：
 
-- **Repository access** → Only select repositories → 只选你的私密仓库
+- **Repository access** → Only select repositories → 只选你的笔记仓库
 - **Repository permissions → Contents**：Read and write
 - **Account permissions → Starring**：Read and write（导入历史 Star、在插件里取消 Star 用，可选）
 
@@ -155,7 +157,7 @@ src/
 ├── core/                 # 与界面无关的逻辑（大部分是纯函数，有单元测试）
 │   ├── records.ts        #   记录变更、合并、改名
 │   ├── sync.ts           #   同步：增量拉取 + 一次提交推送
-│   ├── remote-store.ts   #   私密仓库读写（插件与 MCP 共用）
+│   ├── remote-store.ts   #   笔记仓库读写（插件与 MCP 共用）
 │   └── selectors.ts      #   GitHub 页面选择器（GitHub 改版时改这里）
 ├── entrypoints/
 │   ├── background.ts     # 监听 Star 请求、采集元数据、同步

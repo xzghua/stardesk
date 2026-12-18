@@ -1,5 +1,5 @@
 /**
- * 本地 git 模式：读写私密仓库的本地 clone，用系统 git 同步。
+ * 本地 git 模式：读写笔记仓库的本地 clone，用系统 git 同步。
  *
  * MCP 服务不需要任何令牌——拉取 / 推送用的是你电脑上已有的 git 凭证（SSH key、credential helper、gh auth）。
  * - 读：最多每 30 秒 git pull --rebase --autostash 一次；离线 / 没有上游时直接用本地文件，并在结果里提示
@@ -103,12 +103,12 @@ export async function validateGitDir(dir: string, git: GitRunner = makeGitRunner
   try {
     if (!(await stat(dir)).isDirectory()) return { error: `STARS_DIR 不是目录：${dir}` };
   } catch {
-    return { error: `STARS_DIR 指向的目录不存在：${dir}。请先 git clone 你的私密仓库，例如：\n  git clone git@github.com:<你>/my-github-stars.git ${dir}` };
+    return { error: `STARS_DIR 指向的目录不存在：${dir}。请先 git clone 你的笔记仓库，例如：\n  git clone git@github.com:<你>/my-github-stars.git ${dir}` };
   }
   const top = await git(['rev-parse', '--show-toplevel']);
   if (top.code !== 0) {
     if (/找不到 git/.test(top.stderr)) return { error: top.stderr };
-    return { error: `STARS_DIR 不是 git 仓库：${dir}。请指向私密仓库（my-github-stars）的本地 clone。` };
+    return { error: `STARS_DIR 不是 git 仓库：${dir}。请指向笔记仓库（my-github-stars）的本地 clone。` };
   }
   const root = top.stdout.trim();
   if ((await realpath(dir)) !== (await realpath(root))) {
@@ -117,7 +117,7 @@ export async function validateGitDir(dir: string, git: GitRunner = makeGitRunner
   const exists = async (p: string) => stat(join(root, p)).then(() => true, () => false);
   const unborn = (await git(['rev-parse', '--verify', '-q', 'HEAD'])).code !== 0;
   if (!unborn && !(await exists('repos')) && !(await exists('README.md'))) {
-    return { error: `${root} 看起来不是 StarDesk的私密仓库（没有 repos/ 目录，也没有 README.md）。` };
+    return { error: `${root} 看起来不是 StarDesk的笔记仓库（没有 repos/ 目录，也没有 README.md）。` };
   }
   // 与仓库根目录是同一个位置（已比较 realpath），保留使用者给的写法，便于提示
   return { dir };
