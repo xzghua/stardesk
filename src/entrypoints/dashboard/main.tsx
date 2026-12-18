@@ -22,6 +22,7 @@ import '@/ui/pages.css';
 import { widgetCss } from '@/ui/widget-css';
 import { Drawer } from './Drawer';
 import './dashboard.css';
+import { rowId, repoUrl } from '@/core/model';
 
 document.head.append(Object.assign(document.createElement('style'), { textContent: widgetCss }));
 
@@ -120,7 +121,7 @@ function App() {
     for (const r of records) if (r.category) counts.set(r.category, (counts.get(r.category) ?? 0) + 1);
     return { categories: [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c), tags: fc.tags.map(([t]) => t) };
   }, [records, fc]);
-  const detailRow = detail ? allRows.find((r) => r.rec.fullName === detail.name) : undefined;
+  const detailRow = detail ? allRows.find((r) => rowId(r.rec) === detail.name) : undefined;
 
   const open = (fullName: string, tab: DetailTab = 'readme') => {
     setSelected(fullName);
@@ -235,14 +236,14 @@ function App() {
         return;
       }
       if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey || importing) return;
-      const idx = shown.findIndex((r) => r.rec.fullName === selected);
+      const idx = shown.findIndex((r) => rowId(r.rec) === selected);
       const cur = shown[idx];
       const move = (d: number) => {
         const next = shown[Math.max(0, Math.min(shown.length - 1, idx + d))];
         if (!next) return;
-        setSelected(next.rec.fullName);
+        setSelected(rowId(next.rec));
         // 内嵌详情的主题：选中即打开
-        if (theme.detail === 'inline') setDetail({ name: next.rec.fullName, tab: detail?.tab ?? 'readme', confirmUnstar: false });
+        if (theme.detail === 'inline') setDetail({ name: rowId(next.rec), tab: detail?.tab ?? 'readme', confirmUnstar: false });
       };
       switch (e.key) {
         case '/':
@@ -261,20 +262,20 @@ function App() {
           break;
         case 'Enter':
         case 'o':
-          if (cur) open(cur.rec.fullName);
+          if (cur) open(rowId(cur.rec));
           break;
         case 'e':
-          if (cur) open(cur.rec.fullName, 'note');
+          if (cur) open(rowId(cur.rec), 'note');
           break;
         case 's': {
           const target = detailRow ?? cur;
           if (!target) break;
-          if (target.rec.status === 'starred') setDetail({ name: target.rec.fullName, tab: detail?.tab ?? 'readme', confirmUnstar: true });
-          else void send({ type: 'SET_STAR', fullName: target.rec.fullName, starred: true }).catch((err) => setSyncMsg(errMsg(err)));
+          if (target.rec.status === 'starred') setDetail({ name: rowId(target.rec), tab: detail?.tab ?? 'readme', confirmUnstar: true });
+          else void send({ type: 'SET_STAR', fullName: target.rec.fullName, platform: target.rec.platform, starred: true }).catch((err) => setSyncMsg(errMsg(err)));
           break;
         }
         case 'g':
-          if (cur) window.open(`https://github.com/${cur.rec.fullName}`, '_blank');
+          if (cur) window.open(repoUrl(cur.rec), '_blank');
           break;
         case 'v': {
           const i = THEMES.findIndex((t) => t.meta.id === theme.meta.id);

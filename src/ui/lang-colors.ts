@@ -17,5 +17,18 @@ export function langColor(lang: string | null | undefined): string {
   return `hsl(${h} 55% 55%)`;
 }
 
-export const avatarUrl = (fullName: string, size = 40) =>
-  `https://github.com/${fullName.split('/')[0]}.png?size=${size}`;
+/**
+ * 仓库 owner 的头像。GitHub 用 github.com/<owner>.png；
+ * 其他平台没有统一的头像地址，用首字母生成一个 SVG。
+ */
+export function avatarUrl(fullName: string, size = 40, platform = 'github'): string {
+  const owner = fullName.split('/')[0] ?? '';
+  if (platform === 'github') return `https://github.com/${owner}.png?size=${size}`;
+  // 颜色按 owner 名字散列（平台由旁边的平台小方块表示，这里不重复）
+  let h = 0;
+  for (const ch of owner) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  const color = `hsl(${h} 35% 45%)`;
+  const letter = (owner[0] ?? '?').toUpperCase().replace(/[<>&"']/g, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="${color}"/><text x="20" y="27" font-family="system-ui,sans-serif" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">${letter}</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}

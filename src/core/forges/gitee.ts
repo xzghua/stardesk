@@ -102,6 +102,11 @@ export class GiteeClient implements ForgeClient {
     return r?.content ? base64ToUtf8(r.content) : null;
   }
 
+  async renderMarkdown(_fullName: string, text: string) {
+    const res = await this.send('POST', '/markdown', { text });
+    return res.ok ? res.text() : null;
+  }
+
   async getBranchSha(fullName: string, branch: string) {
     const b = await jsonOr404<{ commit: { sha: string } }>(await this.get(`/repos/${fullName}/branches/${encodeURIComponent(branch)}`));
     return b?.commit?.sha ?? null;

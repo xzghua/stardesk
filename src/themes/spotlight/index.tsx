@@ -19,7 +19,7 @@ import {
   starDate,
   useDashboard,
 } from '../_kit';
-import { UNCATEGORIZED } from '@/core/model';
+import { repoUrl, rowId, UNCATEGORIZED } from '@/core/model';
 import './style.css';
 
 /** 聚光灯：像搜索引擎一样，以一个大搜索框为中心，结果是宽松的单列 */
@@ -70,15 +70,15 @@ function Spotlight() {
         ) : (
           rows.map((row) => {
             const { rec } = row;
-            const sel = rec.fullName === selected;
+            const sel = rowId(rec) === selected;
             const desc = rec.snapshot?.description ?? row.live?.description;
             return (
-              <article key={rec.fullName} class={`sp-item${sel ? ' sel' : ''}`} ref={scrollIfSelected(sel)} onClick={() => open(rec.fullName)}>
-                <Avatar fullName={rec.fullName} size={40} />
+              <article key={rowId(rec)} class={`sp-item${sel ? ' sel' : ''}`} ref={scrollIfSelected(sel)} onClick={() => open(rowId(rec))}>
+                <Avatar fullName={rec.fullName} platform={rec.platform} size={40} />
                 <div class="sp-body">
-                  <div class="sp-url">github.com/{rec.fullName}</div>
+                  <div class="sp-url">{repoUrl(rec).replace(/^https?:\/\//, '')}</div>
                   <div class="sp-title">
-                    <RepoName fullName={rec.fullName} />
+                    <RepoName fullName={rec.fullName} platform={rec.platform} />
                   </div>
                   <div class={`sp-note${rec.note ? '' : ' empty'}`}>{rec.note || `✎ 还没写笔记 —— ${desc ?? ''}`}</div>
                   {rec.note && desc && <div class="sp-desc">{desc}</div>}

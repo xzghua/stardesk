@@ -2,7 +2,8 @@
  * 导航积木：视图、智能分类、多级分类树、标签云、语言。
  */
 import { useState } from 'preact/hooks';
-import { UNCATEGORIZED } from '@/core/model';
+import { UNCATEGORIZED, platformLabel } from '@/core/model';
+import { PlatformBadge } from '@/ui/PlatformBadge';
 import { IconChevron } from '@/ui/icons';
 import { langColor } from '@/ui/lang-colors';
 import { useDashboard } from './context';
@@ -143,7 +144,27 @@ export function LanguageList({ max = 12 }: { max?: number }) {
   );
 }
 
-/** 完整侧栏：视图 / 智能分类 / 分类树 / 标签 / 语言 */
+/** 平台列表（只有一个平台时不显示） */
+export function PlatformList() {
+  const { facets, filter, setFilter } = useDashboard();
+  if (facets.platforms.length < 2) return null;
+  return (
+    <>
+      <h4>平台</h4>
+      {facets.platforms.map(([p, n]) => (
+        <div key={p} class={`nav${filter.platform === p ? ' on' : ''}`} onClick={() => setFilter({ platform: filter.platform === p ? '' : p })}>
+          <span class="nav-icon">
+            <PlatformBadge platform={p} size={16} />
+          </span>
+          {platformLabel(p)}
+          <span class="n">{n}</span>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** 完整侧栏：视图 / 智能分类 / 平台 / 分类树 / 标签 / 语言 */
 export function Sidebar({ class: cls = '' }: { class?: string }) {
   const { facets } = useDashboard();
   return (
@@ -151,6 +172,7 @@ export function Sidebar({ class: cls = '' }: { class?: string }) {
       <h4>视图</h4>
       <ViewNav />
       <SavedViews />
+      <PlatformList />
       <h4>分类</h4>
       <CategoryTree />
       <h4>标签</h4>

@@ -24,6 +24,7 @@ import {
 } from '../_kit';
 import { avatarUrl } from '@/ui/lang-colors';
 import './style.css';
+import { rowId, splitName } from '@/core/model';
 
 /** 磁贴：项目头像嵌在卡片左上角，和卡片融为一体；头像的模糊色晕铺在卡片顶部 */
 function Tiles() {
@@ -55,15 +56,15 @@ function Tiles() {
             <div class="ti-grid">
               {rows.map((row) => {
                 const { rec } = row;
-                const [owner, name] = rec.fullName.split('/');
-                const sel = rec.fullName === selected;
-                const avatar = avatarUrl(rec.fullName, 160);
+                const [owner, name] = splitName(rec.fullName);
+                const sel = rowId(rec) === selected;
+                const avatar = avatarUrl(rec.fullName, 160, rec.platform);
                 return (
                   <article
-                    key={rec.fullName}
+                    key={rowId(rec)}
                     class={`ti-card${sel ? ' sel' : ''}${rec.status === 'unstarred' ? ' dim' : ''}`}
                     ref={scrollIfSelected(sel)}
-                    onClick={() => open(rec.fullName)}
+                    onClick={() => open(rowId(rec))}
                   >
                     <div class="ti-glow" style={{ backgroundImage: `url("${avatar}")` }} />
                     <header class="ti-head">

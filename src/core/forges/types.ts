@@ -46,6 +46,8 @@ export interface ForgeClient {
   listStarred(page: number): Promise<{ items: { starredAt: string | null; repo: ForgeRepo }[]; hasNext: boolean }>;
   setStarred(fullName: string, starred: boolean): Promise<void>;
   getReadmeRaw(fullName: string): Promise<string | null>;
+  /** 用平台的接口把 markdown 渲染成 HTML（相对链接按这个仓库解析）；不支持返回 null */
+  renderMarkdown(fullName: string, text: string): Promise<string | null>;
 
   // ── 作为笔记仓库 ──
   /** 分支最新提交；分支不存在（空仓库）返回 null */

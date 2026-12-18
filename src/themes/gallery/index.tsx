@@ -14,8 +14,9 @@ import {
   scrollIfSelected,
   useDashboard,
 } from '../_kit';
-import { UNCATEGORIZED } from '@/core/model';
+import { rowId, UNCATEGORIZED, splitName } from '@/core/model';
 import './style.css';
+import { avatarUrl } from '@/ui/lang-colors';
 
 /** 画廊：用 GitHub 的仓库预览图做封面，大卡片瀑布流，适合"逛"自己的收藏 */
 function Gallery() {
@@ -42,7 +43,7 @@ function Gallery() {
         ))}
       </nav>
       <div class="gl-filters">
-        <FilterBar show={['view', 'tag', 'language', 'sort', 'status']} />
+        <FilterBar show={['view', 'tag', 'language', 'platform', 'sort', 'status']} />
       </div>
       {total === 0 ? (
         <EmptyState />
@@ -50,13 +51,17 @@ function Gallery() {
         <div class="gl-grid">
           {rows.map((row) => {
             const { rec } = row;
-            const sel = rec.fullName === selected;
-            const [owner, name] = rec.fullName.split('/');
+            const sel = rowId(rec) === selected;
+            const [owner, name] = splitName(rec.fullName);
             return (
-              <article key={rec.fullName} class={`gl-card${sel ? ' sel' : ''}`} ref={scrollIfSelected(sel)} onClick={() => open(rec.fullName)}>
+              <article key={rowId(rec)} class={`gl-card${sel ? ' sel' : ''}`} ref={scrollIfSelected(sel)} onClick={() => open(rowId(rec))}>
                 <div class="gl-cover">
                   <img
-                    src={`https://opengraph.githubassets.com/1/${rec.fullName}`}
+                    src={
+                      (rec.platform ?? 'github') === 'github'
+                        ? `https://opengraph.githubassets.com/1/${rec.fullName}`
+                        : avatarUrl(rec.fullName, 200, rec.platform)
+                    }
                     alt=""
                     loading="lazy"
                     onError={(e) => {
@@ -65,7 +70,7 @@ function Gallery() {
                       if (img.dataset.fallback) return;
                       img.dataset.fallback = '1';
                       img.classList.add('fallback');
-                      img.src = `https://github.com/${owner}.png?size=200`;
+                      img.src = avatarUrl(rec.fullName, 200, rec.platform);
                     }}
                   />
                   {row.update && <span class="gl-flag">🔔 {row.update.to}</span>}

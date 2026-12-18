@@ -4,7 +4,8 @@
 import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DEFAULT_FILTER, describeFilter, type SortKey, type StatusFilter, type View } from '@/core/filters';
-import { UNCATEGORIZED as UNCATEGORIZED_LABEL } from '@/core/model';
+import { UNCATEGORIZED as UNCATEGORIZED_LABEL, platformLabel } from '@/core/model';
+import { PlatformBadge } from '@/ui/PlatformBadge';
 import { ACCENTS } from '@/ui/accents';
 import type { Mode } from '@/ui/appearance';
 import {
@@ -22,7 +23,7 @@ import { Select } from '@/ui/Select';
 import { useDashboard } from './context';
 import { LayoutThumb } from './thumbs';
 
-export function Brand({ title = '我的 GitHub 收藏' }: { title?: string }) {
+export function Brand({ title = '我的 Star 收藏' }: { title?: string }) {
   return (
     <div class="brand">
       <span class="logo">★</span>
@@ -356,6 +357,7 @@ export function ActiveFilters() {
     filter.category && chip(`📂 ${filter.category.replace(/\//g, ' / ')}`, { category: '' }),
     filter.tag && chip(`#${filter.tag}`, { tag: '' }),
     filter.language && chip(filter.language, { language: '' }),
+    filter.platform && chip(platformLabel(filter.platform), { platform: '' }),
     filter.q && chip(`🔍 ${filter.q}`, { q: '' }),
   ].filter(Boolean);
   return (
@@ -416,7 +418,28 @@ const indent = (depth: number) => '　'.repeat(depth);
  * 紧凑筛选条：视图 / 分类（多级）/ 标签 / 语言 / 排序 / 状态，都是下拉。
  * 没有侧栏的主题用它保证筛选能力完整。
  */
-export function FilterBar({ show = ['view', 'category', 'tag', 'language', 'sort', 'status'] }: { show?: ('view' | 'category' | 'tag' | 'language' | 'sort' | 'status')[] }) {
+/** 平台筛选（收藏里只有一个平台时不显示） */
+export function PlatformSelect() {
+  const { facets, filter, setFilter } = useDashboard();
+  if (facets.platforms.length < 2) return null;
+  return (
+    <Select<string>
+      value={filter.platform ?? ''}
+      title="平台"
+      onChange={(platform) => setFilter({ platform })}
+      options={[
+        { value: '', label: '全部平台' },
+        ...facets.platforms.map(([p, n]) => ({ value: p, label: `${platformLabel(p)} · ${n}`, icon: <PlatformBadge platform={p} size={16} /> })),
+      ]}
+    />
+  );
+}
+
+export function FilterBar({
+  show = ['view', 'category', 'tag', 'language', 'platform', 'sort', 'status'],
+}: {
+  show?: ('view' | 'category' | 'tag' | 'language' | 'platform' | 'sort' | 'status')[];
+}) {
   const { facets, filter, setFilter } = useDashboard();
   const has = (k: (typeof show)[number]) => show.includes(k);
   return (
@@ -466,6 +489,7 @@ export function FilterBar({ show = ['view', 'category', 'tag', 'language', 'sort
           options={[{ value: '', label: '全部语言' }, ...facets.languages.map(([l, n]) => ({ value: l, label: `${l} · ${n}` }))]}
         />
       )}
+      {has('platform') && facets.platforms.length > 1 && <PlatformSelect />}
       {has('sort') && <SortSelect />}
       {has('status') && <StatusSelect />}
     </div>

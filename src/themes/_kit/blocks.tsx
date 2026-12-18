@@ -18,6 +18,7 @@ import {
 } from '../shared';
 import { useDashboard } from './context';
 import './blocks.css';
+import { rowId } from '@/core/model';
 
 interface BlockProps {
   rows?: Row[];
@@ -39,12 +40,12 @@ export function CardGrid(props: BlockProps) {
       {rows.map((row) => {
         const { rec } = row;
         const desc = rec.snapshot?.description ?? row.live?.description;
-        const sel = rec.fullName === selected;
+        const sel = rowId(rec) === selected;
         return (
-          <article key={rec.fullName} class={`tc-card${sel ? ' sel' : ''}${dim(row)}`} ref={scrollIfSelected(sel)} onClick={() => open(rec.fullName)}>
+          <article key={rowId(rec)} class={`tc-card${sel ? ' sel' : ''}${dim(row)}`} ref={scrollIfSelected(sel)} onClick={() => open(rowId(rec))}>
             <header class="tc-top">
-              <Avatar fullName={rec.fullName} />
-              <RepoName fullName={rec.fullName} />
+              <Avatar fullName={rec.fullName} platform={rec.platform} />
+              <RepoName fullName={rec.fullName} platform={rec.platform} />
               {row.stars > 0 && <span class="tc-stars">★ {fmtStars(row.stars)}</span>}
             </header>
             <Note row={row} lines={3} />
@@ -84,12 +85,12 @@ export function CompactTable(props: BlockProps & { columns?: 'full' | 'narrow' }
       </div>
       {rows.map((row) => {
         const { rec } = row;
-        const sel = rec.fullName === selected;
+        const sel = rowId(rec) === selected;
         return (
-          <div key={rec.fullName} class={`tcp-row${sel ? ' sel' : ''}${dim(row)}`} ref={scrollIfSelected(sel)} onClick={() => open(rec.fullName)}>
+          <div key={rowId(rec)} class={`tcp-row${sel ? ' sel' : ''}${dim(row)}`} ref={scrollIfSelected(sel)} onClick={() => open(rowId(rec))}>
             <span class="tcp-repo">
-              <Avatar fullName={rec.fullName} size={18} />
-              <RepoName fullName={rec.fullName} />
+              <Avatar fullName={rec.fullName} platform={rec.platform} size={18} />
+              <RepoName fullName={rec.fullName} platform={rec.platform} />
             </span>
             <span class={`tcp-note${rec.note ? '' : ' empty'}`} title={rec.note || (rec.snapshot?.description ?? '')}>
               {rec.note || `✎ ${rec.snapshot?.description ?? row.live?.description ?? '待补充'}`}
@@ -144,12 +145,12 @@ export function KanbanBoard(props: BlockProps & { level?: number }) {
             {list.map((row) => {
               const { rec } = row;
               const sub = rec.category.split('/').slice(level).join(' / ');
-              const sel = rec.fullName === selected;
+              const sel = rowId(rec) === selected;
               return (
-                <article key={rec.fullName} class={`tk-card${sel ? ' sel' : ''}${dim(row)}`} ref={scrollIfSelected(sel)} onClick={() => open(rec.fullName)}>
+                <article key={rowId(rec)} class={`tk-card${sel ? ' sel' : ''}${dim(row)}`} ref={scrollIfSelected(sel)} onClick={() => open(rowId(rec))}>
                   <div class="tk-top">
-                    <Avatar fullName={rec.fullName} size={16} />
-                    <RepoName fullName={rec.fullName} />
+                    <Avatar fullName={rec.fullName} platform={rec.platform} size={16} />
+                    <RepoName fullName={rec.fullName} platform={rec.platform} />
                   </div>
                   <Note row={row} lines={2} />
                   <div class="tk-tags">
@@ -201,15 +202,15 @@ export function TimelineList(props: BlockProps) {
             <div class="tt-items">
               {list.map((row) => {
                 const { rec } = row;
-                const sel = rec.fullName === selected;
+                const sel = rowId(rec) === selected;
                 return (
-                  <article key={rec.fullName} class={`tt-item${sel ? ' sel' : ''}${dim(row)}`} ref={scrollIfSelected(sel)} onClick={() => open(rec.fullName)}>
+                  <article key={rowId(rec)} class={`tt-item${sel ? ' sel' : ''}${dim(row)}`} ref={scrollIfSelected(sel)} onClick={() => open(rowId(rec))}>
                     <span class="tt-dot" />
                     <div class="tt-day">{row.starredAt.slice(8, 10)} 日</div>
                     <div class="tt-body">
                       <div class="tt-top">
-                        <Avatar fullName={rec.fullName} size={18} />
-                        <RepoName fullName={rec.fullName} />
+                        <Avatar fullName={rec.fullName} platform={rec.platform} size={18} />
+                        <RepoName fullName={rec.fullName} platform={rec.platform} />
                         <span class="tt-meta">
                           <Lang language={row.language} />
                           <Version row={row} />

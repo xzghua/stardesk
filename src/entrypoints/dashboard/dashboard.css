@@ -224,3 +224,4 @@
 .notice-notes { white-space: pre-wrap; font: 12px/1.5 inherit; color: var(--fgColor-muted); background: var(--bgColor-muted); padding: 8px 10px; border-radius: 8px; max-height: 160px; overflow: auto; margin: 6px 0; }
 .notice-steps { padding-left: 18px; margin: 8px 0 12px; display: flex; flex-direction: column; gap: 4px; }
 .notice-pop .row { gap: 8px; }
+.dr-head .t .pf-badge { margin-right: 6px; vertical-align: -1px; }

@@ -159,3 +159,18 @@ export function platformLabel(platform: string = DEFAULT_PLATFORM): string {
   if (host === 'gitea.com') return 'Gitea';
   return `${KIND_LABEL[kind] ?? kind} · ${host}`;
 }
+
+/** 管理页里一条记录的 ID（选中 / 打开详情用）：GitHub 是 owner/repo，其他平台带前缀 */
+export const rowId = qualifiedName;
+
+/** 版本发布页 */
+export function releasesUrl(rec: { fullName: string; platform?: string }): string {
+  const base = repoUrl(rec);
+  return platformKind(rec.platform) === 'gitlab' ? `${base}/-/releases` : `${base}/releases`;
+}
+
+/** owner / name（GitLab 多级组：owner = group/sub，name = 最后一段） */
+export function splitName(fullName: string): [owner: string, name: string] {
+  const i = fullName.lastIndexOf('/');
+  return [fullName.slice(0, i), fullName.slice(i + 1)];
+}

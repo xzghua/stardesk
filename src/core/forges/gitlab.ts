@@ -98,6 +98,12 @@ export class GitLabClient implements ForgeClient {
     return null;
   }
 
+  async renderMarkdown(fullName: string, text: string) {
+    const res = await this.req('/markdown', { method: 'POST', body: JSON.stringify({ text, gfm: true, project: fullName }) });
+    if (!res.ok) return null;
+    return ((await res.json()) as { html?: string }).html ?? null;
+  }
+
   async getBranchSha(fullName: string, branch: string) {
     const b = await jsonOr404<{ commit: { id: string } }>(
       await this.req(`/projects/${pid(fullName)}/repository/branches/${encodeURIComponent(branch)}`),

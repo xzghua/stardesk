@@ -21,13 +21,14 @@ import {
   useDashboard,
 } from '../_kit';
 import './style.css';
+import { rowId } from '@/core/model';
 
 /** 收件箱：左侧导航 / 中间列表 / 右侧常驻详情，像邮件客户端一样逐个整理 */
 function Inbox() {
   const { rows, total, selected, open, detail, allRows } = useDashboard();
   // 没有打开的详情时，默认打开第一个
   useEffect(() => {
-    if (!detail && rows[0]) open(rows[0].rec.fullName);
+    if (!detail && rows[0]) open(rowId(rows[0].rec));
   }, [rows.length > 0 && rows[0]?.rec.fullName, !!detail]);
 
   return (
@@ -35,7 +36,7 @@ function Inbox() {
       <header class="ib-top">
         <Brand title="收件箱" />
         <SearchBox />
-        <FilterBar show={['sort', 'status']} />
+        <FilterBar show={['platform', 'sort', 'status']} />
         <div class="ib-actions">
           <ActionButtons labels={false} />
           <AppearanceMenu />
@@ -59,12 +60,12 @@ function Inbox() {
           </div>
           {rows.map((row) => {
             const { rec } = row;
-            const sel = rec.fullName === (detail?.row.rec.fullName ?? selected);
+            const sel = rowId(rec) === (detail ? rowId(detail.row.rec) : selected);
             return (
-              <div key={rec.fullName} class={`ib-item${sel ? ' sel' : ''}${rec.note ? '' : ' unread'}`} ref={scrollIfSelected(sel)} onClick={() => open(rec.fullName)}>
+              <div key={rowId(rec)} class={`ib-item${sel ? ' sel' : ''}${rec.note ? '' : ' unread'}`} ref={scrollIfSelected(sel)} onClick={() => open(rowId(rec))}>
                 <div class="ib-item-top">
-                  <Avatar fullName={rec.fullName} size={18} />
-                  <RepoName fullName={rec.fullName} />
+                  <Avatar fullName={rec.fullName} platform={rec.platform} size={18} />
+                  <RepoName fullName={rec.fullName} platform={rec.platform} />
                   <span class="ib-date">{starDate(row).slice(5)}</span>
                 </div>
                 <div class="ib-snippet">{rec.note || rec.snapshot?.description || row.live?.description || '（还没写笔记）'}</div>

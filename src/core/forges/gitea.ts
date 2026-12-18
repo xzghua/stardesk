@@ -86,6 +86,15 @@ export class GiteaClient implements ForgeClient {
     return null;
   }
 
+  async renderMarkdown(fullName: string, text: string) {
+    const res = await this.req('/markdown', {
+      method: 'POST',
+      body: JSON.stringify({ Text: text, Mode: 'gfm', Context: `/${fullName}`, Wiki: false }),
+      headers: { Accept: 'text/html' },
+    });
+    return res.ok ? res.text() : null;
+  }
+
   async getBranchSha(fullName: string, branch: string) {
     const b = await jsonOr404<{ commit: { id: string } }>(await this.req(`/repos/${fullName}/branches/${encodeURIComponent(branch)}`));
     return b?.commit.id ?? null;

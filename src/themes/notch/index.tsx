@@ -24,6 +24,7 @@ import {
 } from '../_kit';
 import { avatarUrl } from '@/ui/lang-colors';
 import './style.css';
+import { rowId, splitName } from '@/core/model';
 
 /**
  * 凹角：卡片的左上角（或右上角）向内凹进一个圆弧，项目头像做成圆形，正好嵌在凹槽里。
@@ -67,14 +68,14 @@ function Notch() {
             <div class={`nt-grid side-${side}`}>
               {rows.map((row) => {
                 const { rec } = row;
-                const [owner, name] = rec.fullName.split('/');
-                const sel = rec.fullName === selected;
+                const [owner, name] = splitName(rec.fullName);
+                const sel = rowId(rec) === selected;
                 return (
                   <article
-                    key={rec.fullName}
+                    key={rowId(rec)}
                     class={`nt-wrap${sel ? ' sel' : ''}${rec.status === 'unstarred' ? ' dim' : ''}`}
                     ref={scrollIfSelected(sel)}
-                    onClick={() => open(rec.fullName)}
+                    onClick={() => open(rowId(rec))}
                   >
                     <div class="nt-card">
                       <header class="nt-head">
@@ -97,7 +98,7 @@ function Notch() {
                         <Version row={row} />
                       </footer>
                     </div>
-                    <img class="nt-avatar" src={avatarUrl(rec.fullName, 160)} alt="" loading="lazy" />
+                    <img class="nt-avatar" src={avatarUrl(rec.fullName, 160, rec.platform)} alt="" loading="lazy" />
                   </article>
                 );
               })}

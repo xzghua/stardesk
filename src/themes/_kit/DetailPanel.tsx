@@ -3,6 +3,8 @@ import { fmtDate, fmtMetaLine } from '@/core/format';
 import type { Row } from '@/core/filters';
 import { HEALTH_LABEL } from '@/core/insights';
 import { send, type Taxonomy } from '@/core/messages';
+import { platformLabel, releasesUrl, repoUrl, rowId } from '@/core/model';
+import { PlatformBadge } from '@/ui/PlatformBadge';
 import { dismissUpdate } from '@/core/sync';
 import { avatarUrl } from '@/ui/lang-colors';
 import { NoteEditor } from '@/ui/NoteEditor';
@@ -36,7 +38,7 @@ export function DetailPanel({ row, closable = true }: Props) {
     setStarBusy(true);
     setStarError('');
     try {
-      await send({ type: 'SET_STAR', fullName: rec.fullName, starred: value });
+      await send({ type: 'SET_STAR', fullName: rec.fullName, platform: rec.platform, starred: value });
       onConfirmUnstar(false);
     } catch (e) {
       setStarError(e instanceof Error ? e.message : String(e));
@@ -47,22 +49,26 @@ export function DetailPanel({ row, closable = true }: Props) {
   const [readme, setReadme] = useState<{ name: string; html: string | null; error?: string } | null>(null);
 
   useEffect(() => {
-    if (tab !== 'readme' || readme?.name === rec.fullName) return;
+    const id = rowId(rec);
+    if (tab !== 'readme' || readme?.name === id) return;
     setReadme(null);
-    loadReadme(rec.fullName).then(
-      (html) => setReadme({ name: rec.fullName, html }),
-      (e) => setReadme({ name: rec.fullName, html: null, error: e instanceof Error ? e.message : String(e) }),
+    loadReadme(rec.fullName, rec.platform, rec.snapshot?.defaultBranch || 'HEAD').then(
+      (html) => setReadme({ name: id, html }),
+      (e) => setReadme({ name: id, html: null, error: e instanceof Error ? e.message : String(e) }),
     );
-  }, [rec.fullName, tab]);
+  }, [rowId(rec), tab]);
 
   const desc = rec.snapshot?.description ?? live?.description;
 
   return (
     <div class="detail">
         <div class="dr-head">
-          <img class="avatar lg" src={avatarUrl(rec.fullName, 72)} alt="" />
+          <img class="avatar lg" src={avatarUrl(rec.fullName, 72, rec.platform)} alt="" />
           <div style="min-width:0">
-            <div class="t">{rec.fullName}</div>
+            <div class="t">
+              {rec.platform && rec.platform !== 'github' && <PlatformBadge platform={rec.platform} size={16} />}
+              {rec.fullName}
+            </div>
             {desc && <div class="d">{desc}</div>}
             <div class="d">{fmtMetaLine(rec)}</div>
           </div>
@@ -76,8 +82,8 @@ export function DetailPanel({ row, closable = true }: Props) {
                 ☆ {rec.status === 'unstarred' ? '重新 Star' : 'Star'}
               </button>
             )}
-            <a class="btn" href={`https://github.com/${rec.fullName}`} target="_blank" rel="noopener noreferrer">
-              在 GitHub 打开 ↗
+            <a class="btn" href={repoUrl(rec)} target="_blank" rel="noopener noreferrer">
+              在 {platformLabel(rec.platform)} 打开 ↗
             </a>
             {closable && (
               <button class="btn icon-only" onClick={onClose} title="关闭 (Esc)">
@@ -89,7 +95,7 @@ export function DetailPanel({ row, closable = true }: Props) {
 
         {confirmUnstar && starred && (
           <div class="dr-banner warn">
-            确定取消 Star {rec.fullName}？你的笔记会保留，之后可以随时重新 Star。
+            确定取消 Star {rec.fullName}{rec.platform && rec.platform !== 'github' ? `（${platformLabel(rec.platform)}）` : ''}？你的笔记会保留，之后可以随时重新 Star。
             <span class="acts">
               <button class="btn" disabled={starBusy} onClick={() => void setStar(false)}>
                 {starBusy ? '处理中…' : '取消 Star'}
@@ -105,10 +111,10 @@ export function DetailPanel({ row, closable = true }: Props) {
           <div class="dr-banner good">
             🔔 <b>{update.to}</b> 已发布（你 {rec.snapshot?.source === 'import' ? '导入时' : 'Star 时'}是 {update.from}）
             <span class="acts">
-              <a class="link" href={`https://github.com/${rec.fullName}/releases`} target="_blank" rel="noopener noreferrer">
+              <a class="link" href={releasesUrl(rec)} target="_blank" rel="noopener noreferrer">
                 查看更新日志
               </a>
-              <button class="link" onClick={() => void dismissUpdate(rec.fullName)}>
+              <button class="link" onClick={() => void dismissUpdate(rec.fullName, rec.platform)}>
                 知道了
               </button>
             </span>
@@ -131,7 +137,7 @@ export function DetailPanel({ row, closable = true }: Props) {
             <span class="acts">
               <button
                 class="link"
-                onClick={() => void send({ type: 'SAVE_NOTE', fullName: rec.fullName, note: rec.note, category: rec.category, tags: rec.tags })}
+                onClick={() => void send({ type: 'SAVE_NOTE', fullName: rec.fullName, platform: rec.platform, note: rec.note, category: rec.category, tags: rec.tags })}
               >
                 ✓ 确认
               </button>
@@ -154,13 +160,13 @@ export function DetailPanel({ row, closable = true }: Props) {
         <div class="dr-body">
           {tab === 'note' ? (
             <NoteEditor
-              key={rec.fullName + rec.updatedAt}
+              key={rowId(rec) + rec.updatedAt}
               initial={{ note: rec.note, category: rec.category, tags: rec.tags }}
               suggestedNote={desc}
               taxonomy={taxonomy}
               autoFocus
               onSave={async (v) => {
-                await send({ type: 'SAVE_NOTE', fullName: rec.fullName, ...v });
+                await send({ type: 'SAVE_NOTE', fullName: rec.fullName, platform: rec.platform, ...v });
                 onTab('readme');
               }}
               onCancel={() => onTab('readme')}
@@ -170,9 +176,11 @@ export function DetailPanel({ row, closable = true }: Props) {
           ) : readme.error ? (
             <p class="muted">
               README 加载失败：
-              {/rate limit|403/i.test(readme.error)
+              {(rec.platform ?? 'github') === 'github' && /rate limit|403/i.test(readme.error)
                 ? 'GitHub 匿名访问次数用完了。在设置页配置令牌后，每小时可以访问 5000 次。'
-                : readme.error}
+                : /Failed to fetch/i.test(readme.error)
+                  ? `没有访问 ${platformLabel(rec.platform)} 的权限：请在设置页添加这个平台并授权。`
+                  : readme.error}
             </p>
           ) : readme.html === null ? (
             <p class="muted">这个仓库没有 README。</p>

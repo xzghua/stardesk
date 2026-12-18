@@ -5,26 +5,30 @@ import { fmtDate, fmtVersion } from '@/core/format';
 import type { Row } from '@/core/filters';
 import { HEALTH_LABEL } from '@/core/insights';
 import { avatarUrl, langColor } from '@/ui/lang-colors';
+import { PlatformBadge } from '@/ui/PlatformBadge';
 
 export const fmtStars = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
 
-export function Avatar({ fullName, size = 20 }: { fullName: string; size?: number }) {
+export function Avatar({ fullName, size = 20, platform }: { fullName: string; size?: number; platform?: string }) {
   return (
     <img
       class="avatar"
       style={{ width: `${size}px`, height: `${size}px` }}
-      src={avatarUrl(fullName, size * 2)}
+      src={avatarUrl(fullName, size * 2, platform)}
       alt=""
       loading="lazy"
     />
   );
 }
 
-/** owner / name，name 加粗 */
-export function RepoName({ fullName }: { fullName: string }) {
-  const [owner, name] = fullName.split('/');
+/** owner / name，name 加粗；GitHub 以外的平台在前面加一个平台小方块 */
+export function RepoName({ fullName, platform }: { fullName: string; platform?: string }) {
+  const i = fullName.lastIndexOf('/');
+  const owner = fullName.slice(0, i);
+  const name = fullName.slice(i + 1);
   return (
     <span class="t-name">
+      {platform && platform !== 'github' && <PlatformBadge platform={platform} size={14} />}
       <span class="t-owner">{owner} / </span>
       {name}
     </span>

@@ -54,7 +54,7 @@ function Timeline() {
         <main class="main">
           <div class="toolbar glass">
             <SearchBox />
-            <FilterBar show={['view', 'category', 'tag', 'language', 'status']} />
+            <FilterBar show={['view', 'category', 'tag', 'language', 'platform', 'status']} />
             <StickyToggle />
           </div>
           <ActiveFilters />

@@ -2,7 +2,7 @@
  * 管理页的筛选、排序、分面统计。纯函数，便于测试。
  */
 import { healthOf, updateInfo, type Health, type LiveState, type UpdateInfo } from './insights';
-import { UNCATEGORIZED, recordKey, type RepoRecord, type RepoStatus } from './model';
+import { DEFAULT_PLATFORM, UNCATEGORIZED, platformLabel, recordKey, type RepoRecord, type RepoStatus } from './model';
 import { lastActionAt, needsNote, needsReview } from './records';
 
 export type View = 'all' | 'needs_note' | 'needs_review' | 'updates' | 'stale' | 'archived' | 'renamed';
@@ -15,6 +15,8 @@ export interface Filter {
   category: string;
   tag: string;
   language: string;
+  /** 平台 ID（'github'、'gitee'、'gitlab@git.company.com'…）；空 = 全部 */
+  platform?: string;
   status: StatusFilter;
   q: string;
   sort: SortKey;
@@ -25,6 +27,7 @@ export const DEFAULT_FILTER: Filter = {
   category: '',
   tag: '',
   language: '',
+  platform: '',
   status: 'active',
   q: '',
   sort: 'starred',
@@ -89,7 +92,7 @@ export function matchCategory(cat: string, want: string): boolean {
 
 function haystack(r: Row): string {
   const s = r.rec.snapshot;
-  return [r.rec.fullName, ...r.rec.formerNames, r.rec.note, r.rec.category, ...r.rec.tags, s?.description ?? r.live?.description ?? '', ...(s?.topics ?? []), r.language ?? '']
+  return [r.rec.fullName, r.rec.platform && r.rec.platform !== DEFAULT_PLATFORM ? platformLabel(r.rec.platform) : '', ...r.rec.formerNames, r.rec.note, r.rec.category, ...r.rec.tags, s?.description ?? r.live?.description ?? '', ...(s?.topics ?? []), r.language ?? '']
     .join('\n')
     .toLowerCase();
 }
@@ -119,6 +122,7 @@ export function applyFilter(rows: Row[], f: Filter): Row[] {
         matchCategory(r.rec.category, f.category) &&
         (!f.tag || r.rec.tags.some((t) => t.toLowerCase() === f.tag.toLowerCase())) &&
         (!f.language || r.language === f.language) &&
+        (!f.platform || (r.rec.platform ?? DEFAULT_PLATFORM) === f.platform) &&
         matchQuery(r, f.q),
     )
     .sort(SORTERS[f.sort]);
@@ -131,6 +135,8 @@ export interface Facets {
   categories: { path: string; depth: number; count: number }[];
   tags: [string, number][];
   languages: [string, number][];
+  /** 各平台条数（只有一个平台时界面上不显示平台筛选） */
+  platforms: [string, number][];
 }
 
 /** 侧栏统计：只统计当前状态（默认排除已取消 Star）下的条目 */
@@ -140,6 +146,7 @@ export function facets(rows: Row[], status: StatusFilter): Facets {
   const cats = new Map<string, number>();
   const tags = new Map<string, number>();
   const langs = new Map<string, number>();
+  const platforms = new Map<string, number>();
   let uncategorized = 0;
 
   for (const r of base) {
@@ -153,6 +160,8 @@ export function facets(rows: Row[], status: StatusFilter): Facets {
     } else uncategorized++;
     for (const t of r.rec.tags) tags.set(t, (tags.get(t) ?? 0) + 1);
     if (r.language) langs.set(r.language, (langs.get(r.language) ?? 0) + 1);
+    const p = r.rec.platform ?? DEFAULT_PLATFORM;
+    platforms.set(p, (platforms.get(p) ?? 0) + 1);
   }
 
   const categories = [...cats.entries()]
@@ -161,7 +170,7 @@ export function facets(rows: Row[], status: StatusFilter): Facets {
   if (uncategorized) categories.push({ path: UNCATEGORIZED, depth: 0, count: uncategorized });
 
   const byCount = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  return { total: base.length, views, categories, tags: byCount(tags), languages: byCount(langs) };
+  return { total: base.length, views, categories, tags: byCount(tags), languages: byCount(langs), platforms: byCount(platforms) };
 }
 
 /** 筛选条件的简短描述，用于"保存为智能分类"的默认名称 */
@@ -180,6 +189,7 @@ export function describeFilter(f: Filter): string {
   if (f.category) parts.push(f.category);
   if (f.tag) parts.push(`#${f.tag}`);
   if (f.language) parts.push(f.language);
+  if (f.platform) parts.push(platformLabel(f.platform));
   if (f.q) parts.push(`"${f.q}"`);
   return parts.join(' · ') || '全部';
 }

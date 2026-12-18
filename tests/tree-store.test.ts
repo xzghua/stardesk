@@ -39,6 +39,9 @@ class FakeForge implements ForgeClient {
   async getReadmeRaw() {
     return null;
   }
+  async renderMarkdown() {
+    return null;
+  }
   async getBranchSha() {
     return this.commits.at(-1)?.id ?? null;
   }
