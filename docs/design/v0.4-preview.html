@@ -126,6 +126,18 @@
   .pf-opt { border: 1px dashed var(--line); border-radius: 12px; padding: 12px; display: flex; gap: 10px; align-items: center; cursor: pointer; background: transparent; text-align: left; }
   .pf-opt:hover { border-color: var(--ac); }
 
+  /* 存储位置 */
+  .store-list { display: flex; flex-direction: column; }
+  .store { display: grid; grid-template-columns: auto 1fr auto auto; gap: 14px; align-items: center; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+  .store:first-child { border-top: 0; }
+  .store .meta { display: flex; flex-direction: column; }
+  .map { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--bg2); border: 1px solid var(--line); }
+  .map-title { font-size: 12px; font-weight: 600; color: var(--mute); margin-bottom: 8px; }
+  .map-row { display: grid; grid-template-columns: 160px 24px 1fr; align-items: center; gap: 8px; padding: 5px 0; font-size: 13px; }
+  .map-row > span:first-child { display: flex; gap: 8px; align-items: center; }
+  .map-row .arrow { color: var(--mute); text-align: center; }
+  .map-row .sel { justify-content: space-between; max-width: 280px; }
+
   /* 对话框 */
   .mask { position: fixed; inset: 0; background: #0f172a55; display: none; place-items: center; z-index: 80; }
   .mask.on { display: grid; }
@@ -245,21 +257,39 @@
 <!-- ────────────── ③ 设置 · 平台账号 ────────────── -->
 <section class="view" id="v-settings">
   <div class="note">
-    <b>设计要点</b>：「平台账号」替代原来只有 GitHub 的「账号与仓库」。每个平台一行，显示账号、地址、数据去向（同步到笔记仓库 / 仅本机）、连接状态。添加平台时：选类型 → 自建的填地址 → 浏览器弹出该域名的访问授权 → 填令牌 → 自动检测 → 选择数据去向（自建实例默认「仅本机」）。Fork 管理需要的额外权限单独一块说明。
+    <b>设计要点</b>：把「收藏来源」和「存储位置」拆开。<b>平台账号</b>是你在哪些平台上 Star；<b>存储位置</b>是笔记存在哪些仓库（任意平台，或只存本机）；每个来源单独选存到哪里，比如 GitHub + Gitee → GitHub 仓库，公司 GitLab → 公司 GitLab 仓库。「平台账号」替代原来只有 GitHub 的「账号与仓库」。每个平台一行，显示账号、地址、数据去向（同步到笔记仓库 / 仅本机）、连接状态。添加平台时：选类型 → 自建的填地址 → 浏览器弹出该域名的访问授权 → 填令牌 → 自动检测 → 选择数据去向（自建实例默认「仅本机」）。Fork 管理需要的额外权限单独一块说明。
   </div>
   <div class="st">
     <div class="st-card glass">
       <h3>🔗 平台账号</h3>
-      <div class="pf-row"><span class="pf lg github">GH</span><span class="meta"><b>GitHub · @xzghua</b><span class="muted small">github.com · 笔记仓库 xzghua/my-github-stars</span></span><span class="badge ok">已连接</span><button class="btn ghost">管理</button></div>
-      <div class="pf-row"><span class="pf lg gitee">码</span><span class="meta"><b>Gitee · @xzghua</b><span class="muted small">gitee.com · 同步到笔记仓库</span></span><span class="badge ok">已连接</span><button class="btn ghost">管理</button></div>
-      <div class="pf-row"><span class="pf lg gitlab">GL</span><span class="meta"><b>公司 GitLab · @zhangsan</b><span class="muted small">git.company.com · 🔒 仅存本机（不出公司网络）</span></span><span class="badge warn">内网不可达</span><button class="btn ghost">管理</button></div>
-      <div class="pf-row"><span class="pf lg codeberg">CB</span><span class="meta"><b>Codeberg · @xzghua</b><span class="muted small">codeberg.org（Gitea / Forgejo）· 同步到笔记仓库</span></span><span class="badge ok">已连接</span><button class="btn ghost">管理</button></div>
+      <div class="pf-row"><span class="pf lg github">GH</span><span class="meta"><b>GitHub · @xzghua</b><span class="muted small">github.com · 笔记存到 → GitHub · my-github-stars</span></span><span class="badge ok">已连接</span><button class="btn ghost">管理</button></div>
+      <div class="pf-row"><span class="pf lg gitee">码</span><span class="meta"><b>Gitee · @xzghua</b><span class="muted small">gitee.com · 笔记存到 → GitHub · my-github-stars</span></span><span class="badge ok">已连接</span><button class="btn ghost">管理</button></div>
+      <div class="pf-row"><span class="pf lg gitlab">GL</span><span class="meta"><b>公司 GitLab · @zhangsan</b><span class="muted small">git.company.com · 笔记存到 → 公司 GitLab · zhangsan/my-stars（不出公司网络）</span></span><span class="badge warn">内网不可达</span><button class="btn ghost">管理</button></div>
+      <div class="pf-row"><span class="pf lg codeberg">CB</span><span class="meta"><b>Codeberg · @xzghua</b><span class="muted small">codeberg.org（Gitea / Forgejo）· 笔记存到 → 🔒 只存本机</span></span><span class="badge ok">已连接</span><button class="btn ghost">管理</button></div>
       <div class="pf-add">
         <button class="pf-opt" onclick="openAdd('gitee')"><span class="pf lg gitee">码</span><span><b>Gitee</b><br /><span class="muted small">gitee.com</span></span></button>
         <button class="pf-opt" onclick="openAdd('gitlab')"><span class="pf lg gitlab">GL</span><span><b>GitLab</b><br /><span class="muted small">gitlab.com 或自建</span></span></button>
         <button class="pf-opt" onclick="openAdd('gitea')"><span class="pf lg gitea">Gt</span><span><b>Gitea / Forgejo</b><br /><span class="muted small">Codeberg 或自建</span></span></button>
         <button class="pf-opt" onclick="openAdd('github')"><span class="pf lg github">GH</span><span><b>GitHub 企业版</b><br /><span class="muted small">GHES 自建</span></span></button>
       </div>
+    </div>
+    <div class="st-card glass">
+      <h3>🗄 存储位置</h3>
+      <p class="muted small" style="margin:0 0 10px">笔记可以存在任意平台的仓库里，也可以只存本机。每个收藏来源单独选择存到哪里。</p>
+      <div class="store-list">
+        <div class="store"><span class="pf lg github">GH</span><span class="meta"><b>my-github-stars</b><span class="muted small">GitHub · xzghua/my-github-stars · 私有 · 一次同步 = 1 个提交</span></span><span class="badge ok">✓ 已同步</span><span class="muted small">430 条</span></div>
+        <div class="store"><span class="pf lg gitlab">GL</span><span class="meta"><b>公司笔记</b><span class="muted small">公司 GitLab · zhangsan/my-stars · 私有 · 一次同步 = 1 个提交</span></span><span class="badge warn">内网不可达，修改已暂存本机</span><span class="muted small">52 条</span></div>
+        <div class="store"><span class="pf lg" style="background:var(--mute)">💻</span><span class="meta"><b>只存本机</b><span class="muted small">不同步，换电脑需要手动导出 / 导入</span></span><span></span><span class="muted small">18 条</span></div>
+        <button class="btn ghost" style="margin-top:8px">＋ 添加存储位置（GitHub / Gitee / GitLab / Gitea 上的任意仓库）</button>
+      </div>
+      <div class="map">
+        <div class="map-title">收藏来源 → 存到</div>
+        <div class="map-row"><span><span class="pf github">GH</span> GitHub</span><span class="arrow">→</span><span class="sel">GH · my-github-stars ⌄</span></div>
+        <div class="map-row"><span><span class="pf gitee">码</span> Gitee</span><span class="arrow">→</span><span class="sel">GH · my-github-stars ⌄</span></div>
+        <div class="map-row"><span><span class="pf gitlab">GL</span> 公司 GitLab</span><span class="arrow">→</span><span class="sel">GL · 公司笔记 ⌄</span></div>
+        <div class="map-row"><span><span class="pf codeberg">CB</span> Codeberg</span><span class="arrow">→</span><span class="sel">💻 只存本机 ⌄</span></div>
+      </div>
+      <p class="muted small" style="margin:10px 0 0">💡 存到 Gitee 时每个文件单独提交（Gitee 不支持批量提交），适合收藏不多的情况。改了映射，已有笔记会自动搬到新位置。</p>
     </div>
     <div class="st-card glass">
       <h3>⑂ Fork 管理（可选）</h3>
@@ -319,10 +349,11 @@
     <h3><span class="pf lg gitlab" id="dlgPf">GL</span><span id="dlgTitle">添加 GitLab</span></h3>
     <div class="fld"><label>地址</label><input id="dlgUrl" value="https://git.company.com" /><div class="muted small" style="margin-top:4px">gitlab.com 直接用默认地址；自建实例填你们公司的地址。保存时浏览器会请你授权访问这个域名。</div></div>
     <div class="fld"><label>个人访问令牌</label><input placeholder="glpat-..." style="-webkit-text-security:disc" /><div class="muted small" style="margin-top:4px" id="dlgScope">权限：read_api（读取 Star 列表）；要在插件里 Star / 取消 Star 再加 api</div></div>
-    <div class="fld"><label>笔记存在哪</label>
+    <div class="fld"><label>这个平台的笔记存到</label>
       <div class="radio" id="dlgStore">
-        <label><input type="radio" name="st" /><span><b>同步到我的笔记仓库</b><small>和 GitHub 等其他平台的收藏统一管理、多设备同步、AI 可整理</small></span></label>
-        <label class="on"><input type="radio" name="st" checked /><span><b>🔒 只存本机</b><small>公司项目的名字和笔记不出这台电脑（推荐用于公司内部实例）</small></span></label>
+        <label><input type="radio" name="st" /><span><b><span class="pf github" style="width:16px;height:16px;font-size:9px">GH</span> GitHub · my-github-stars</b><small>和其他平台的收藏放在一起</small></span></label>
+        <label class="on"><input type="radio" name="st" checked /><span><b><span class="pf gitlab" style="width:16px;height:16px;font-size:9px">GL</span> 在这个 GitLab 上新建 / 选择一个仓库</b><small>推荐用于公司实例：笔记留在公司网络里 · 仓库名 <u>zhangsan/my-stars</u></small></span></label>
+        <label><input type="radio" name="st" /><span><b>💻 只存本机</b><small>不同步</small></span></label>
       </div>
     </div>
     <ul class="checks"><li>地址可访问 · GitLab 17.6</li><li>令牌有效 · @zhangsan</li><li>可以读取 Star 列表（52 个）</li><li class="w">不能修改 Star：在插件里取消 Star 会跳转到网页</li></ul>
