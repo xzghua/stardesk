@@ -274,7 +274,6 @@ function SettingsView({ settings, onRerun, onChange }: { settings: Settings | nu
   const [repo, setRepo] = useState(settings ? `${settings.storeOwner}/${settings.storeRepo}` : DEFAULT_STORE_REPO);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [mcpMode, setMcpMode] = useState<'git' | 'gh' | 'token'>('git');
   const fullRepo = settings ? `${settings.storeOwner}/${settings.storeRepo}` : repo;
 
   const act = async (fn: () => Promise<{ kind: 'ok' | 'bad'; text: string }>) => {
@@ -312,11 +311,6 @@ function SettingsView({ settings, onRerun, onChange }: { settings: Settings | nu
       return { kind: 'ok', text: '已保存并同步' };
     });
 
-  const mcpCmd = {
-    git: `git clone git@github.com:${fullRepo}.git ~/${fullRepo.split('/')[1]}\nclaude mcp add stardesk -e STARS_DIR=$HOME/${fullRepo.split('/')[1]} -- node <项目路径>/mcp/dist/index.js`,
-    gh: `gh auth login   # 已登录可跳过\nclaude mcp add stardesk -e STARS_REPO=${fullRepo} -- node <项目路径>/mcp/dist/index.js`,
-    token: `claude mcp add stardesk -e GITHUB_TOKEN=<令牌> -e STARS_REPO=${fullRepo} -- node <项目路径>/mcp/dist/index.js`,
-  }[mcpMode];
 
   return (
     <div class="st">
@@ -390,7 +384,6 @@ function SettingsView({ settings, onRerun, onChange }: { settings: Settings | nu
           <span>上次同步</span>
           <span class={lastError ? 'bad' : ''}>{lastError ? `出错：${lastError}` : lastSync ? new Date(lastSync).toLocaleString() : '还没有同步过'}</span>
         </div>
-        <p class="muted small">每次修改几秒后自动同步，另外每 5 分钟自动拉取一次（AI 整理的结果也是这样同步回来的）。</p>
         <div class="row">
           <button
             class="btn"
@@ -422,45 +415,16 @@ function SettingsView({ settings, onRerun, onChange }: { settings: Settings | nu
 
       <section class="st-card glass-panel">
         <h3>⇣ 导入历史 Star</h3>
-        <p class="muted small">补齐 GitHub 上已有但插件里没有的 Star，识别改过名的仓库，标记已在别处取消的 Star。已有笔记不受影响，可以随时再导一次。</p>
         <ImportPanel />
       </section>
 
-      <section class="st-card glass-panel">
-        <h3>🤖 AI 整理（MCP）</h3>
-        <p class="muted small">
-          让本机的 Claude Code、Cursor 等 AI 工具读写你的收藏：读 README、补写描述、归类、打标签。AI 写的描述标为「待确认」，不会覆盖你自己写的内容。
-        </p>
-        <div class="seg-tabs">
-          <button class={mcpMode === 'git' ? 'on' : ''} onClick={() => setMcpMode('git')}>
-            本地克隆（推荐，免令牌）
-          </button>
-          <button class={mcpMode === 'gh' ? 'on' : ''} onClick={() => setMcpMode('gh')}>
-            gh 命令行登录
-          </button>
-          <button class={mcpMode === 'token' ? 'on' : ''} onClick={() => setMcpMode('token')}>
-            令牌
-          </button>
-        </div>
-        <p class="muted small">
-          {mcpMode === 'git' && 'AI 只读写你本机克隆的那个文件夹，推送用的是你电脑上已有的 git 登录（SSH key 等），不需要给它任何令牌。'}
-          {mcpMode === 'gh' && '借用 gh 命令行工具的登录状态，不需要单独配置令牌。'}
-          {mcpMode === 'token' && '直接给 MCP 一个令牌（可以和插件用同一个）。'}
-        </p>
-        <pre class="cmd">{`pnpm -C mcp install && pnpm -C mcp build   # 在插件项目目录执行一次\n${mcpCmd}`}</pre>
-        <p class="muted small">
-          然后在 Claude Code 里运行 <code>/mcp__stardesk__organize_stars</code>，或直接问「我 Star 过哪些做限流的 Go 库？」。
-        </p>
-      </section>
+      <AiSection fullRepo={fullRepo} />
 
       <PrefsSection />
       <ExportSection />
       <ShortcutsSection />
       <AboutSection />
 
-      <p class="muted small st-foot">
-        StarDesk v{browser.runtime.getManifest().version} · 构建 {__BUILD_ID__} · 数据只存在本机和你的私密仓库
-      </p>
     </div>
   );
 }
@@ -488,16 +452,14 @@ function PrefsSection() {
   return (
     <section class="st-card glass-panel">
       <h3>🧭 界面偏好</h3>
-      <p class="muted small">对所有排版主题生效，修改后「我的收藏」页面立即更新。排版主题、配色、明暗在「我的收藏」右上角的「外观」里切换。</p>
       <div class="prefs">
-        <Toggle k="stickyToolbar" label="搜索与筛选栏吸顶" hint="项目多、往下翻的时候，筛选栏固定在顶部（筛选栏右侧的 📌 也能切换）" />
-        <Toggle k="stickySidebar" label="侧栏跟随滚动" hint="分类树等侧栏固定在视口内" />
-        <Toggle k="showStats" label="顶栏显示统计" hint="待补充、新版本、一年未更新等数量" />
-        <Toggle k="showDescription" label="卡片显示仓库简介" hint="关闭后卡片只显示你自己的笔记，更清爽" />
+        <Toggle k="stickyToolbar" label="搜索与筛选栏吸顶" />
+        <Toggle k="stickySidebar" label="侧栏跟随滚动" />
+        <Toggle k="showStats" label="顶栏显示统计" />
+        <Toggle k="showDescription" label="卡片显示仓库简介" />
         <label class="pref">
           <span class="pref-text">
-            <b>凹角主题：头像位置</b>
-            <span class="muted small">卡片哪个角凹进去放头像</span>
+            <b>凹角主题头像位置</b>
           </span>
           <span class="seg-tabs">
             <button class={prefs.notchSide === 'left' ? 'on' : ''} onClick={() => setPrefs({ notchSide: 'left' })}>
@@ -530,7 +492,6 @@ function ExportSection() {
   return (
     <section class="st-card glass-panel">
       <h3>⬇ 导出</h3>
-      <p class="muted small">私密仓库本身就是一份完整备份；这里可以再导出一份文件。</p>
       <div class="row">
         <button class="btn" onClick={() => void exportAs('md')}>
           📝 Markdown（按分类整理）
@@ -567,7 +528,6 @@ function ShortcutsSection() {
           </div>
         ))}
       </div>
-      <p class="muted small">在「我的收藏」页面按 <kbd>?</kbd> 也能随时查看。</p>
     </section>
   );
 }
@@ -588,7 +548,7 @@ function AboutSection() {
       <div class="kv">
         <span>当前版本</span>
         <span>
-          v{current} <span class="muted small">（构建 {__BUILD_ID__}）</span>
+          v{current}
         </span>
         <span>最新版本</span>
         <span>
@@ -621,6 +581,117 @@ function AboutSection() {
       <button class="btn" disabled={checking} onClick={() => void check()}>
         {checking ? '检查中…' : '检查更新'}
       </button>
+    </section>
+  );
+}
+
+// ───────────────────────── AI 整理（MCP） ─────────────────────────
+
+/** 代码 / 提示词块，右上角一键复制 */
+function CopyBlock({ text, title }: { text: string; title?: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = Object.assign(document.createElement('textarea'), { value: text });
+      document.body.append(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <div class="copy-block">
+      {title && <div class="copy-title">{title}</div>}
+      <button class={`btn copy-btn${copied ? ' done' : ''}`} onClick={() => void copy()}>
+        {copied ? '已复制 ✓' : '复制'}
+      </button>
+      <pre class="cmd">{text}</pre>
+    </div>
+  );
+}
+
+type McpMode = 'git' | 'gh' | 'token';
+
+function setupPrompt(mode: McpMode, repo: string, srcDir: string): string {
+  const name = repo.split('/')[1] ?? 'my-github-stars';
+  const notesDir = `$HOME/${name}`;
+  const src = srcDir.replace(/^~(?=\/|$)/, '$HOME');
+  const store = {
+    git: `4. 笔记仓库：如果 ${notesDir} 不存在，执行 \`git clone git@github.com:${repo}.git ${notesDir}\`；已存在就执行 \`git -C ${notesDir} pull\`。
+5. 注册 MCP（如果已经注册过 stardesk，先执行 \`claude mcp remove stardesk\`）：
+   \`claude mcp add stardesk --scope user -e STARS_DIR=${notesDir} -- node ${src}/mcp/dist/index.js\``,
+    gh: `4. 执行 \`gh auth status\` 确认 gh 已登录；没登录就停下来让我运行 \`gh auth login\`。
+5. 注册 MCP（如果已经注册过 stardesk，先执行 \`claude mcp remove stardesk\`）：
+   \`claude mcp add stardesk --scope user -e STARS_REPO=${repo} -- node ${src}/mcp/dist/index.js\``,
+    token: `4. 我会在下面一行给你令牌：<把令牌粘贴到这里>
+5. 注册 MCP（如果已经注册过 stardesk，先执行 \`claude mcp remove stardesk\`）：
+   \`claude mcp add stardesk --scope user -e GITHUB_TOKEN=<上面的令牌> -e STARS_REPO=${repo} -- node ${src}/mcp/dist/index.js\``,
+  }[mode];
+  return `帮我配置 StarDesk 的 MCP 服务，全程自动完成，不用逐步问我确认：
+1. 检查 node（≥ 20）、pnpm、git 是否可用；缺 pnpm 就执行 \`npm i -g pnpm\`。
+2. StarDesk 源码目录是 ${src}；如果不存在，执行 \`git clone https://github.com/xzghua/stardesk.git ${src}\`。
+3. 执行 \`pnpm -C ${src}/mcp install && pnpm -C ${src}/mcp build\`，确认生成了 ${src}/mcp/dist/index.js。
+${store}
+6. 执行 \`claude mcp list\` 确认 stardesk 状态正常。
+完成后告诉我：重启 Claude Code，然后发送「一键整理」提示词。`;
+}
+
+const ORGANIZE_PROMPT = `用 stardesk MCP 把我的 GitHub 收藏整理一遍，全自动完成，中途不要停下来问我：
+1. 先调用 list_categories，了解现有的分类和标签。
+2. 循环调用 search_stars(needs_note=true, limit=20) 取一批还没写笔记的项目，直到没有剩余。
+3. 每个项目调用 get_readme(max_chars=8000)，结合仓库简介写：
+   - 描述：1–2 句中文，说清「它是什么、什么场景用」，不要营销腔；
+   - 分类：优先复用已有分类；没有合适的再新建，用 / 分层，最多两级（如 后端/Go、AI/Agent）；
+   - 标签：1–3 个简短标签。
+4. 每 10 个调用一次 update_notes 提交，不要设置 overwrite（不要覆盖我自己写的内容）。
+5. 全部完成后汇总：整理了多少个、新建了哪些分类、哪些项目因信息不足被跳过。`;
+
+function AiSection({ fullRepo }: { fullRepo: string }) {
+  const [mode, setMode] = useState<McpMode>('git');
+  const [srcDir, setSrcDir] = useState(() => localStorage.getItem('gsn-src-dir') || '~/stardesk');
+  const manual = {
+    git: `git clone git@github.com:${fullRepo}.git ~/${fullRepo.split('/')[1]}\nclaude mcp add stardesk --scope user -e STARS_DIR=$HOME/${fullRepo.split('/')[1]} -- node ${srcDir}/mcp/dist/index.js`,
+    gh: `gh auth login   # 已登录可跳过\nclaude mcp add stardesk --scope user -e STARS_REPO=${fullRepo} -- node ${srcDir}/mcp/dist/index.js`,
+    token: `claude mcp add stardesk --scope user -e GITHUB_TOKEN=<令牌> -e STARS_REPO=${fullRepo} -- node ${srcDir}/mcp/dist/index.js`,
+  }[mode];
+  return (
+    <section class="st-card glass-panel">
+      <h3>🤖 AI 整理（MCP）</h3>
+      <p class="muted small">把下面的提示词复制给 Claude Code，它会自动完成配置和整理。AI 写的描述标为「待确认」，不会覆盖你写的内容。</p>
+      <div class="ai-opts">
+        <div class="seg-tabs">
+          <button class={mode === 'git' ? 'on' : ''} onClick={() => setMode('git')}>
+            本地克隆（免令牌）
+          </button>
+          <button class={mode === 'gh' ? 'on' : ''} onClick={() => setMode('gh')}>
+            gh 登录
+          </button>
+          <button class={mode === 'token' ? 'on' : ''} onClick={() => setMode('token')}>
+            令牌
+          </button>
+        </div>
+        <label class="src-dir">
+          StarDesk 源码目录
+          <input
+            class="text"
+            value={srcDir}
+            onInput={(e) => {
+              setSrcDir(e.currentTarget.value);
+              localStorage.setItem('gsn-src-dir', e.currentTarget.value);
+            }}
+          />
+        </label>
+      </div>
+      <CopyBlock title="① 一键配置（只需一次）" text={setupPrompt(mode, fullRepo, srcDir)} />
+      <CopyBlock title="② 一键整理（重启 Claude Code 后发送，以后新 Star 多了再发一次）" text={ORGANIZE_PROMPT} />
+      <details class="manual">
+        <summary>手动配置命令</summary>
+        <CopyBlock text={`pnpm -C ${srcDir}/mcp install && pnpm -C ${srcDir}/mcp build\n${manual}`} />
+      </details>
     </section>
   );
 }
