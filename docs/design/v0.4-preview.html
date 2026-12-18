@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>StarDesk v0.4 交互设计：多平台 + Fork 管理</title>
+<style>
+  :root {
+    --bg: #ffffff; --bg2: #f6f8fa; --fg: #1f2328; --mute: #59636e; --line: #d1d9e0;
+    --ac: #7c3aed; --ac2: #2563eb; --acfg: #6d28d9; --soft: #ede9fe; --acb: #c4b5fd;
+    --ok: #1a7f37; --warn: #9a6700; --bad: #d1242f;
+    --grad: linear-gradient(135deg, var(--ac), var(--ac2));
+    --page: radial-gradient(1100px 600px at 8% -10%, #7c3aed22, transparent 60%), radial-gradient(900px 500px at 105% 0%, #2563eb1c, transparent 55%), #fff;
+  }
+  [data-mode="dark"] {
+    --bg: #0d1117; --bg2: #151b23; --fg: #f0f6fc; --mute: #9198a1; --line: #3d444d;
+    --ac: #a78bfa; --ac2: #60a5fa; --acfg: #c4b5fd; --soft: #8b5cf62b; --acb: #a78bfa73;
+    --ok: #3fb950; --warn: #d29922; --bad: #f85149;
+    --page: radial-gradient(1100px 600px at 8% -10%, #7c3aed38, transparent 60%), radial-gradient(900px 500px at 105% 0%, #2563eb30, transparent 55%), #0d1117;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif; color: var(--fg); background: var(--page); background-attachment: fixed; }
+  button { font: inherit; color: inherit; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 20px 60px; }
+  .muted { color: var(--mute); } .small { font-size: 12px; }
+
+  /* 原型导航 */
+  .proto { position: sticky; top: 0; z-index: 50; backdrop-filter: blur(10px); background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--line); }
+  .proto .wrap { display: flex; gap: 10px; align-items: center; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
+  .proto h1 { font-size: 15px; margin: 0 12px 0 0; }
+  .ptab { border: 1px solid var(--line); background: var(--bg); padding: 6px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+  .ptab.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .spacer { flex: 1; }
+  .note { margin: 18px 0 10px; padding: 12px 16px; border-radius: 12px; background: color-mix(in srgb, var(--ac) 8%, var(--bg)); border: 1px solid var(--acb); font-size: 13px; }
+  .note b { color: var(--acfg); }
+
+  /* 通用组件 */
+  .glass { background: color-mix(in srgb, var(--bg) 80%, transparent); border: 1px solid var(--line); border-radius: 18px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); cursor: pointer; font-size: 13px; white-space: nowrap; }
+  .btn.primary { background: var(--grad); color: #fff; border-color: transparent; }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--mute); }
+  .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 22px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--mute); background: transparent; white-space: nowrap; }
+  .chip.on { background: var(--soft); border-color: var(--acb); color: var(--acfg); font-weight: 600; }
+  .tag { font-size: 12px; line-height: 20px; padding: 0 7px; border-radius: 6px; background: var(--bg2); color: var(--mute); border: 1px solid var(--line); }
+  .tag::before { content: "#"; opacity: .5; }
+  .badge { font-size: 11px; font-weight: 600; line-height: 18px; padding: 0 7px; border-radius: 999px; }
+  .badge.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, transparent); }
+  .badge.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+  .badge.bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+  .badge.mute { color: var(--mute); background: var(--bg2); }
+  .avatar { width: 22px; height: 22px; border-radius: 50%; background: var(--bg2); object-fit: cover; flex: none; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  /* 平台标识 */
+  .pf { width: 20px; height: 20px; border-radius: 6px; display: inline-grid; place-items: center; color: #fff; font-size: 10px; font-weight: 800; flex: none; letter-spacing: -.3px; }
+  .pf.lg { width: 34px; height: 34px; border-radius: 10px; font-size: 13px; }
+  .pf.github { background: #24292f; } [data-mode="dark"] .pf.github { background: #f0f6fc; color: #0d1117; }
+  .pf.gitee { background: #c71d23; }
+  .pf.gitlab { background: #fc6d26; }
+  .pf.gitea { background: #609926; }
+  .pf.codeberg { background: #2185d0; }
+
+  /* 管理页 */
+  .top { display: flex; align-items: center; gap: 12px; padding: 12px 18px; margin: 16px 0 14px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+  .logo { width: 30px; height: 30px; border-radius: 9px; background: var(--grad); color: #fff; display: grid; place-items: center; }
+  .mode-tabs { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); margin-left: 8px; }
+  .mode-tabs button { border: 0; background: transparent; padding: 6px 14px; border-radius: 9px; cursor: pointer; color: var(--mute); font-weight: 600; }
+  .mode-tabs button.on { background: var(--bg); color: var(--acfg); box-shadow: 0 1px 3px #0002, 0 0 0 1px var(--line); }
+  .mode-tabs .n { font-weight: 400; font-size: 12px; opacity: .7; margin-left: 4px; }
+  .layout { display: grid; grid-template-columns: 236px 1fr; gap: 16px; align-items: start; }
+  .side { padding: 12px 10px; font-size: 13px; position: sticky; top: 64px; }
+  .side h4 { font-size: 11px; letter-spacing: .06em; color: var(--mute); margin: 14px 8px 6px; text-transform: uppercase; display: flex; justify-content: space-between; }
+  .side h4:first-child { margin-top: 2px; }
+  .nav { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; cursor: pointer; }
+  .nav:hover { background: var(--bg2); }
+  .nav.on { background: var(--soft); color: var(--acfg); font-weight: 600; }
+  .nav .n { margin-left: auto; font-size: 12px; color: var(--mute); }
+  .nav .sub { font-size: 11px; color: var(--mute); font-weight: 400; }
+  .nav .off { font-size: 10px; color: var(--warn); margin-left: 4px; }
+  .add-pf { margin: 6px 8px 0; font-size: 12px; color: var(--acfg); cursor: pointer; }
+  .toolbar { display: flex; gap: 8px; align-items: center; padding: 10px 12px; margin-bottom: 12px; }
+  .search { flex: 1; height: 34px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); display: flex; align-items: center; padding: 0 10px; color: var(--mute); gap: 8px; }
+  .sel { height: 34px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .card { position: relative; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--bg) 88%, transparent); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .card .pf { position: absolute; top: 12px; right: 12px; }
+  .card .hd { display: flex; align-items: center; gap: 8px; padding-right: 28px; min-width: 0; }
+  .card .nm { font-weight: 600; color: var(--acfg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .nm .o { font-weight: 400; color: var(--mute); }
+  .card .tx { font-size: 14px; padding-left: 10px; border-left: 3px solid var(--acb); }
+  .card .ft { display: flex; gap: 10px; font-size: 12px; color: var(--mute); flex-wrap: wrap; align-items: center; }
+  .card .host { font-size: 11px; color: var(--mute); }
+
+  /* Fork 视图 */
+  .fk-sum { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 12px; }
+  .tile { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent); cursor: pointer; }
+  .tile.on { border-color: var(--ac); box-shadow: 0 0 0 2px var(--soft); }
+  .tile .k { font-size: 12px; color: var(--mute); }
+  .tile .v { font-size: 22px; font-weight: 700; }
+  .fk { display: grid; grid-template-columns: minmax(250px, 1.4fr) 220px minmax(200px, 1.3fr) 240px; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+  .fk-list { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--bg) 88%, transparent); }
+  .fk-head { font-size: 11px; color: var(--mute); font-weight: 600; letter-spacing: .04em; background: var(--bg2); padding: 8px 16px; }
+  .fk .who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .fk .mine { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .fk .up { font-size: 12px; color: var(--mute); display: flex; gap: 6px; align-items: center; }
+  .ab { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+  .bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--bg2); }
+  .bar .behind { background: color-mix(in srgb, var(--warn) 70%, transparent); }
+  .bar .ahead { background: var(--grad); }
+  .ab .lbl { display: flex; justify-content: space-between; color: var(--mute); }
+  .fk .memo { font-size: 13px; }
+  .fk .memo.empty { color: var(--mute); font-style: italic; }
+  .fk .acts { display: flex; gap: 6px; justify-content: flex-end; }
+  .group-title { display: flex; align-items: center; gap: 8px; margin: 18px 0 8px; font-weight: 600; }
+
+  /* 设置 */
+  .st { max-width: 860px; margin: 18px auto 0; display: flex; flex-direction: column; gap: 14px; }
+  .st-card { padding: 18px 22px; }
+  .st-card h3 { margin: 0 0 12px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .pf-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+  .pf-row:first-of-type { border-top: 0; }
+  .pf-row .meta { display: flex; flex-direction: column; }
+  .pf-row .meta b { font-size: 14px; }
+  .pf-add { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+  .pf-opt { border: 1px dashed var(--line); border-radius: 12px; padding: 12px; display: flex; gap: 10px; align-items: center; cursor: pointer; background: transparent; text-align: left; }
+  .pf-opt:hover { border-color: var(--ac); }
+
+  /* 对话框 */
+  .mask { position: fixed; inset: 0; background: #0f172a55; display: none; place-items: center; z-index: 80; }
+  .mask.on { display: grid; }
+  .dlg { width: min(560px, 94vw); background: var(--bg); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; box-shadow: 0 30px 80px #0005; position: relative; overflow: hidden; }
+  .dlg::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--grad); }
+  .dlg h3 { margin: 0 0 14px; display: flex; gap: 10px; align-items: center; }
+  .fld { margin-top: 12px; }
+  .fld label { display: block; font-size: 12px; font-weight: 600; color: var(--mute); margin-bottom: 6px; }
+  .fld input { width: 100%; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); padding: 0 12px; font: inherit; }
+  .radio { display: flex; flex-direction: column; gap: 8px; }
+  .radio label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; font-weight: 400; color: var(--fg); font-size: 13px; }
+  .radio label.on { border-color: var(--ac); background: var(--soft); }
+  .radio label span { display: flex; flex-direction: column; }
+  .radio label small { color: var(--mute); }
+  .checks { list-style: none; padding: 0; margin: 14px 0 0; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+  .checks li::before { content: "✓ "; color: var(--ok); font-weight: 700; }
+  .checks li.w::before { content: "! "; color: var(--warn); }
+  .dlg .acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+
+  /* 平台页面示意 */
+  .site { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; color: #333; margin-top: 12px; }
+  [data-mode="dark"] .site { background: #161616; color: #ddd; }
+  .site-top { height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 18px; color: #fff; font-weight: 700; }
+  .site-body { display: grid; grid-template-columns: 1fr 300px; gap: 20px; padding: 18px 20px 24px; }
+  .site-files div { padding: 8px 12px; border-top: 1px solid #0001; font-size: 13px; color: #666; }
+  .ncard { position: relative; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 12px 18px; background: var(--bg); color: var(--fg); overflow: hidden; }
+  .ncard::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--grad); }
+  .ncard .h { display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; color: var(--mute); margin-bottom: 6px; }
+  .view { display: none; } .view.on { display: block; }
+</style>
+</head>
+<body>
+<div class="proto">
+  <div class="wrap">
+    <h1>StarDesk v0.4 交互设计</h1>
+    <button class="ptab on" data-v="stars">① 我的收藏（多平台）</button>
+    <button class="ptab" data-v="forks">② 我的 Fork</button>
+    <button class="ptab" data-v="settings">③ 设置 · 平台账号</button>
+    <button class="ptab" data-v="site">④ 其他平台页面</button>
+    <span class="spacer"></span>
+    <button class="ptab" id="modeBtn">🌙 暗色</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- ────────────── ① 我的收藏 ────────────── -->
+<section class="view on" id="v-stars">
+  <div class="note">
+    <b>设计要点</b>：顶部「⭐ 收藏 / ⑂ 我的 Fork」切换两种数据；左侧最上面是<b>平台切换</b>（全部 / GitHub / Gitee / 公司 GitLab / Codeberg），每个平台显示数量和连接状态；卡片右上角用平台标识区分来源，自建实例额外显示域名。其他筛选（视图、分类、标签、语言）保持不变，作用于当前选中的平台。
+  </div>
+  <div class="top glass">
+    <div class="brand"><span class="logo">★</span>我的收藏</div>
+    <div class="mode-tabs"><button class="on">⭐ 收藏<span class="n">512</span></button><button onclick="go('forks')">⑂ 我的 Fork<span class="n">23</span></button></div>
+    <span class="spacer"></span>
+    <span class="muted small">✓ 已同步</span>
+    <button class="btn">⚙</button>
+    <button class="btn">● 外观</button>
+  </div>
+  <div class="layout">
+    <aside class="side glass">
+      <h4>平台</h4>
+      <div class="nav on" data-pf="all"><span class="pf" style="background:var(--grad)">∑</span>全部平台<span class="n">512</span></div>
+      <div class="nav" data-pf="github"><span class="pf github">GH</span>GitHub<span class="n">378</span></div>
+      <div class="nav" data-pf="gitee"><span class="pf gitee">码</span>Gitee<span class="n">64</span></div>
+      <div class="nav" data-pf="gitlab"><span class="pf gitlab">GL</span><span>公司 GitLab<br /><span class="sub">git.company.com · 仅本机</span></span><span class="n">52</span></div>
+      <div class="nav" data-pf="gitea"><span class="pf codeberg">CB</span><span>Codeberg<br /><span class="sub">codeberg.org</span></span><span class="n">18</span></div>
+      <div class="add-pf" onclick="go('settings');openAdd()">＋ 添加平台</div>
+      <h4>视图</h4>
+      <div class="nav">📚 全部<span class="n">512</span></div>
+      <div class="nav">✎ 待补充<span class="n">398</span></div>
+      <div class="nav">🔔 有新版本<span class="n">9</span></div>
+      <div class="nav">💤 一年未更新<span class="n">160</span></div>
+      <h4>分类</h4>
+      <div class="nav">⌄ 公司<span class="n">31</span></div>
+      <div class="nav" style="padding-left:26px">内部组件<span class="n">22</span></div>
+      <div class="nav">⌄ AI<span class="n">47</span></div>
+      <div class="nav" style="padding-left:26px">本地模型<span class="n">12</span></div>
+    </aside>
+    <main>
+      <div class="toolbar glass"><div class="search">🔍 搜索所有平台的收藏…</div><span class="sel">⇅ Star 时间 ⌄</span><span class="sel">⛁ 已 Star ⌄</span><span class="btn">📌</span></div>
+      <div class="grid" id="starGrid"></div>
+    </main>
+  </div>
+</section>
+
+<!-- ────────────── ② 我的 Fork ────────────── -->
+<section class="view" id="v-forks">
+  <div class="note">
+    <b>设计要点</b>：Fork 关心的是「我改了什么、和上游差多少」。顶部 5 个统计块既是概览也是筛选；每一行左边是「我的 Fork ← 上游」，中间用<b>双色条</b>同时表示「落后上游 N 个提交」（黄）和「我自己领先 N 个提交」（紫），右边是笔记和操作。<b>「从未改动」</b>的 Fork 单独成组，方便清理（只跳转到 GitHub，不在插件里删除）。「同步上游」需要额外授权，没授权时按钮变成「去 GitHub 同步 ↗」。
+  </div>
+  <div class="top glass">
+    <div class="brand"><span class="logo">★</span>我的收藏</div>
+    <div class="mode-tabs"><button onclick="go('stars')">⭐ 收藏<span class="n">512</span></button><button class="on">⑂ 我的 Fork<span class="n">23</span></button></div>
+    <span class="spacer"></span>
+    <span class="muted small">Fork 状态 · 10 分钟前刷新</span>
+    <button class="btn">⟳ 刷新</button>
+  </div>
+  <div class="fk-sum">
+    <div class="tile on"><div class="k">全部 Fork</div><div class="v">23</div></div>
+    <div class="tile"><div class="k">🔀 有我的改动</div><div class="v">8</div></div>
+    <div class="tile"><div class="k">⏳ 落后上游</div><div class="v" style="color:var(--warn)">11</div></div>
+    <div class="tile"><div class="k">🧹 从未改动（可清理）</div><div class="v">12</div></div>
+    <div class="tile"><div class="k">🗄 上游已归档 / 删除</div><div class="v" style="color:var(--bad)">2</div></div>
+  </div>
+  <div class="toolbar glass"><div class="search">🔍 搜索 Fork、上游、笔记…</div><span class="sel">平台：全部 ⌄</span><span class="sel">⇅ 落后最多 ⌄</span></div>
+
+  <div class="group-title">🔀 有我的改动 <span class="muted small">8</span></div>
+  <div class="fk-list">
+    <div class="fk fk-head"><span>我的 Fork ← 上游</span><span>和上游的差距</span><span>我的笔记</span><span></span></div>
+    <div id="forkMine"></div>
+  </div>
+  <div class="group-title">🧹 从未改动 <span class="muted small">12 · 点了 Fork 就没动过，可以考虑清理</span></div>
+  <div class="fk-list"><div id="forkIdle"></div></div>
+</section>
+
+<!-- ────────────── ③ 设置 · 平台账号 ────────────── -->
+<section class="view" id="v-settings">
+  <div class="note">
+    <b>设计要点</b>：「平台账号」替代原来只有 GitHub 的「账号与仓库」。每个平台一行，显示账号、地址、数据去向（同步到笔记仓库 / 仅本机）、连接状态。添加平台时：选类型 → 自建的填地址 → 浏览器弹出该域名的访问授权 → 填令牌 → 自动检测 → 选择数据去向（自建实例默认「仅本机」）。Fork 管理需要的额外权限单独一块说明。
+  </div>
+  <div class="st">
+    <div class="st-card glass">
+      <h3>🔗 平台账号</h3>
+      <div class="pf-row"><span class="pf lg github">GH</span><span class="meta"><b>GitHub · @xzghua</b><span class="muted small">github.com · 笔记仓库 xzghua/my-github-stars</span></span><span class="badge ok">已连接</span><button class="btn ghost">管理</button></div>
+      <div class="pf-row"><span class="pf lg gitee">码</span><span class="meta"><b>Gitee · @xzghua</b><span class="muted small">gitee.com · 同步到笔记仓库</span></span><span class="badge ok">已连接</span><button class="btn ghost">管理</button></div>
+      <div class="pf-row"><span class="pf lg gitlab">GL</span><span class="meta"><b>公司 GitLab · @zhangsan</b><span class="muted small">git.company.com · 🔒 仅存本机（不出公司网络）</span></span><span class="badge warn">内网不可达</span><button class="btn ghost">管理</button></div>
+      <div class="pf-row"><span class="pf lg codeberg">CB</span><span class="meta"><b>Codeberg · @xzghua</b><span class="muted small">codeberg.org（Gitea / Forgejo）· 同步到笔记仓库</span></span><span class="badge ok">已连接</span><button class="btn ghost">管理</button></div>
+      <div class="pf-add">
+        <button class="pf-opt" onclick="openAdd('gitee')"><span class="pf lg gitee">码</span><span><b>Gitee</b><br /><span class="muted small">gitee.com</span></span></button>
+        <button class="pf-opt" onclick="openAdd('gitlab')"><span class="pf lg gitlab">GL</span><span><b>GitLab</b><br /><span class="muted small">gitlab.com 或自建</span></span></button>
+        <button class="pf-opt" onclick="openAdd('gitea')"><span class="pf lg gitea">Gt</span><span><b>Gitea / Forgejo</b><br /><span class="muted small">Codeberg 或自建</span></span></button>
+        <button class="pf-opt" onclick="openAdd('github')"><span class="pf lg github">GH</span><span><b>GitHub 企业版</b><br /><span class="muted small">GHES 自建</span></span></button>
+      </div>
+    </div>
+    <div class="st-card glass">
+      <h3>⑂ Fork 管理（可选）</h3>
+      <p class="muted small" style="margin:0 0 10px">列出 Fork、和上游对比需要能读到你的所有仓库；主令牌只授权了笔记仓库，所以 Fork 管理单独授权，主令牌权限保持最小。</p>
+      <div class="radio">
+        <label class="on"><input type="radio" name="fk" checked /><span><b>只读（推荐）</b><small>新建一个令牌：All repositories → Metadata、Contents 只读。可以看 Fork 状态，「同步上游」会跳转到网页上操作</small></span></label>
+        <label><input type="radio" name="fk" /><span><b>读写</b><small>Contents 读写：可以在插件里一键「同步上游」</small></span></label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ────────────── ④ 其他平台页面 ────────────── -->
+<section class="view" id="v-site">
+  <div class="note">
+    <b>设计要点</b>：在 Gitee / GitLab / Gitea 的项目页上，行为和 GitHub 一致：Star 时弹笔记框、项目页显示「我的笔记」卡片。各平台页面结构不同，每个平台一个适配模块（找 Star 按钮、找侧栏位置、读仓库 ID），样式统一用 StarDesk 的组件，所以看起来一致。自建实例只在你添加过、并授权过的域名上生效。
+  </div>
+  <div class="site">
+    <div class="site-top" style="background:#c71d23">码云 Gitee</div>
+    <div class="site-body">
+      <div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><b style="font-size:18px">dromara / hutool</b><span style="margin-left:auto;font-size:12px;border:1px solid #0002;border-radius:4px;padding:2px 8px">★ Unstar 29.8K</span></div>
+        <div class="site-files"><div>📁 hutool-core</div><div>📁 hutool-http</div><div>📁 hutool-json</div><div>📄 README.md</div></div>
+      </div>
+      <div>
+        <div class="ncard">
+          <div class="h"><span class="pf gitee" style="width:16px;height:16px;font-size:9px">码</span>📌 我的笔记<span style="margin-left:auto;color:var(--acfg);font-weight:400">编辑</span></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px"><span class="chip on">后端 / Java</span><span class="tag">工具库</span></div>
+          <div>Java 工具类大全，日期、加密、HTTP 都有，公司项目常用</div>
+          <div class="muted small" style="margin-top:6px">⭐ 2026-11-02 · 当时 v5.8.30 → <span style="color:var(--ok);font-weight:600">v5.8.35</span></div>
+        </div>
+        <div style="margin-top:14px;font-size:13px;color:#888">简介 / 标签 / 语言 … （Gitee 原生）</div>
+      </div>
+    </div>
+  </div>
+  <div class="site">
+    <div class="site-top" style="background:#292961">GitLab · git.company.com</div>
+    <div class="site-body">
+      <div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><b style="font-size:18px">infra / rpc-gateway</b><span style="margin-left:auto;font-size:12px;border:1px solid #0002;border-radius:4px;padding:2px 8px">☆ Star 12</span></div>
+        <div class="site-files"><div>📁 cmd</div><div>📁 internal</div><div>📄 go.mod</div></div>
+      </div>
+      <div>
+        <div class="ncard">
+          <div class="h"><span class="pf gitlab" style="width:16px;height:16px;font-size:9px">GL</span>📌 我的笔记 <span class="badge mute">🔒 仅本机</span></div>
+          <div class="muted">✎ 还没写笔记，点「Star」或这里补一句</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- 添加平台对话框 -->
+<div class="mask" id="addMask" onclick="if(event.target===this)closeAdd()">
+  <div class="dlg">
+    <h3><span class="pf lg gitlab" id="dlgPf">GL</span><span id="dlgTitle">添加 GitLab</span></h3>
+    <div class="fld"><label>地址</label><input id="dlgUrl" value="https://git.company.com" /><div class="muted small" style="margin-top:4px">gitlab.com 直接用默认地址；自建实例填你们公司的地址。保存时浏览器会请你授权访问这个域名。</div></div>
+    <div class="fld"><label>个人访问令牌</label><input placeholder="glpat-..." style="-webkit-text-security:disc" /><div class="muted small" style="margin-top:4px" id="dlgScope">权限：read_api（读取 Star 列表）；要在插件里 Star / 取消 Star 再加 api</div></div>
+    <div class="fld"><label>笔记存在哪</label>
+      <div class="radio" id="dlgStore">
+        <label><input type="radio" name="st" /><span><b>同步到我的笔记仓库</b><small>和 GitHub 等其他平台的收藏统一管理、多设备同步、AI 可整理</small></span></label>
+        <label class="on"><input type="radio" name="st" checked /><span><b>🔒 只存本机</b><small>公司项目的名字和笔记不出这台电脑（推荐用于公司内部实例）</small></span></label>
+      </div>
+    </div>
+    <ul class="checks"><li>地址可访问 · GitLab 17.6</li><li>令牌有效 · @zhangsan</li><li>可以读取 Star 列表（52 个）</li><li class="w">不能修改 Star：在插件里取消 Star 会跳转到网页</li></ul>
+    <div class="acts"><button class="btn ghost" onclick="closeAdd()">取消</button><button class="btn primary" onclick="closeAdd()">保存并导入 52 个 Star</button></div>
+  </div>
+</div>
+
+<script>
+  const views = ['stars', 'forks', 'settings', 'site'];
+  function go(v) {
+    views.forEach((x) => document.getElementById('v-' + x).classList.toggle('on', x === v));
+    document.querySelectorAll('.ptab[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+    scrollTo(0, 0);
+  }
+  document.querySelectorAll('.ptab[data-v]').forEach((b) => (b.onclick = () => go(b.dataset.v)));
+  document.getElementById('modeBtn').onclick = (e) => {
+    const d = document.documentElement.dataset.mode === 'dark';
+    document.documentElement.dataset.mode = d ? 'light' : 'dark';
+    e.target.textContent = d ? '🌙 暗色' : '☀️ 亮色';
+  };
+  const PF = { github: ['github', 'GH'], gitee: ['gitee', '码'], gitlab: ['gitlab', 'GL'], gitea: ['codeberg', 'CB'] };
+  const stars = [
+    ['github', 'gofiber', 'fiber', '⚡ Express 风格的 Go Web 框架', '后端 / Go', ['web'], 'Go', '#00ADD8', 'v3.8.0 → v3.9.1'],
+    ['gitee', 'dromara', 'hutool', 'Java 工具类大全，日期、加密、HTTP 都有', '后端 / Java', ['工具库'], 'Java', '#b07219', 'v5.8.30 → v5.8.35'],
+    ['gitlab', 'infra', 'rpc-gateway', '公司 RPC 网关，接入新服务先看这里', '公司 / 内部组件', ['必读'], 'Go', '#00ADD8', 'v2.3.1', 'git.company.com'],
+    ['github', 'ollama', 'ollama', '本地跑大模型，配合 Open WebUI', 'AI / 本地模型', ['在用'], 'Go', '#00ADD8', 'v0.12.0 → v0.14.2'],
+    ['gitea', 'forgejo', 'forgejo', '自建 Git 服务，比 Gitea 社区更活跃', '工具 / 自建', ['学习'], 'Go', '#00ADD8', 'v11.0', 'codeberg.org'],
+    ['gitee', 'openharmony', 'docs', 'OpenHarmony 官方文档', '学习 / 文档', [], 'Markdown', '#083fa1', ''],
+  ];
+  const grid = document.getElementById('starGrid');
+  const render = (pf) => {
+    grid.innerHTML = stars.filter((s) => pf === 'all' || s[0] === pf).map(([p, o, n, note, cat, tags, lang, lc, ver, host]) => `
+      <div class="card"><span class="pf ${PF[p][0]}" title="${p}">${PF[p][1]}</span>
+        <div class="hd"><span class="avatar"></span><span class="nm"><span class="o">${o} / </span>${n}</span></div>
+        ${host ? `<div class="host">🏠 ${host}</div>` : ''}
+        <div class="tx">${note}</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap"><span class="chip on">${cat}</span>${tags.map((t) => `<span class="tag">${t}</span>`).join('')}</div>
+        <div class="ft"><span><span class="dot" style="background:${lc}"></span> ${lang}</span><span>⭐ 2026-12</span><span>${ver.replace(/→ (.*)/, '→ <b style="color:var(--ok)">$1</b>')}</span></div>
+      </div>`).join('');
+  };
+  render('all');
+  document.querySelectorAll('.nav[data-pf]').forEach((n) => (n.onclick = () => {
+    document.querySelectorAll('.nav[data-pf]').forEach((x) => x.classList.toggle('on', x === n));
+    render(n.dataset.pf);
+  }));
+  const forks = [
+    ['github', 'xzghua/fiber', 'gofiber/fiber', 3, 42, '加了自定义的限流中间件，准备提 PR'],
+    ['github', 'xzghua/komari', 'komari-monitor/komari', 7, 0, '改了中文翻译'],
+    ['gitee', 'xzghua/hutool', 'dromara/hutool', 1, 230, ''],
+  ];
+  const idle = [
+    ['github', 'xzghua/LLM-EXAM', 'RapidAI/LLM-EXAM', 0, 18],
+    ['github', 'xzghua/awesome-go', 'avelino/awesome-go', 0, 1530],
+    ['github', 'xzghua/old-demo', 'someone/old-demo', 0, 0, 'archived'],
+  ];
+  const row = ([p, mine, up, ahead, behind, memo]) => {
+    const max = Math.max(ahead + behind, 1);
+    const w = (x) => Math.max(x ? 6 : 0, Math.round((x / max) * 100));
+    return `<div class="fk">
+      <div class="who"><div class="mine"><span class="pf ${PF[p][0]}">${PF[p][1]}</span>${mine}</div><div class="up">← ${up}${memo === 'archived' ? ' <span class="badge bad">上游已归档</span>' : ''}</div></div>
+      <div class="ab"><div class="bar"><span class="ahead" style="width:${w(ahead)}%"></span><span class="behind" style="width:${w(behind)}%"></span></div>
+        <div class="lbl"><span style="color:var(--acfg)">领先 ${ahead}</span><span style="color:var(--warn)">落后 ${behind}</span></div></div>
+      <div class="memo ${memo && memo !== 'archived' ? '' : 'empty'}">${memo && memo !== 'archived' ? memo : '✎ 为什么 Fork？补一句'}</div>
+      <div class="acts">${behind ? '<button class="btn">⟳ 同步上游</button>' : ''}<button class="btn ghost">对比 ↗</button>${ahead === 0 ? '<button class="btn ghost">去清理 ↗</button>' : ''}</div>
+    </div>`;
+  };
+  document.getElementById('forkMine').innerHTML = forks.map(row).join('');
+  document.getElementById('forkIdle').innerHTML = idle.map(row).join('');
+  const DLG = { gitee: ['gitee', '码', '添加 Gitee', 'https://gitee.com', '权限：user_info、projects（读取 Star 列表）'], gitlab: ['gitlab', 'GL', '添加 GitLab', 'https://git.company.com', '权限：read_api（读取 Star 列表）；要在插件里 Star / 取消 Star 再加 api'], gitea: ['gitea', 'Gt', '添加 Gitea / Forgejo', 'https://codeberg.org', '权限：read:user、read:repository'], github: ['github', 'GH', '添加 GitHub 企业版', 'https://github.company.com', '权限同 GitHub.com：Contents、Starring'] };
+  function openAdd(k = 'gitlab') {
+    const [cls, txt, title, url, scope] = DLG[k];
+    const pf = document.getElementById('dlgPf');
+    pf.className = 'pf lg ' + cls; pf.textContent = txt;
+    document.getElementById('dlgTitle').textContent = title;
+    document.getElementById('dlgUrl').value = url;
+    document.getElementById('dlgScope').textContent = scope;
+    document.getElementById('addMask').classList.add('on');
+  }
+  function closeAdd() { document.getElementById('addMask').classList.remove('on'); }
+  document.querySelectorAll('#dlgStore label').forEach((l) => (l.onclick = () => document.querySelectorAll('#dlgStore label').forEach((x) => x.classList.toggle('on', x === l))));
+</script>
+</body>
+</html>
