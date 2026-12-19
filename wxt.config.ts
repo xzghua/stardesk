@@ -1,5 +1,9 @@
 import { defineConfig } from 'wxt';
 
+// 构建号：整次构建只生成一次。WXT 会把后台、页面、页面脚本分成几批分别打包，
+// 如果在 vite 配置函数里取时间，每批都会拿到不同的值，管理页就会一直误报「需要重新加载」。
+const BUILD_ID = String(Date.now());
+
 // https://wxt.dev/api/config.html
 export default defineConfig({
   srcDir: 'src',
@@ -28,6 +32,6 @@ export default defineConfig({
   vite: () => ({
     oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
     // 每次构建一个新 ID：管理页（每次从磁盘读取）可以据此发现后台 / 页面脚本还是旧版本
-    define: { __BUILD_ID__: JSON.stringify(String(Date.now())) },
+    define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
   }),
 });
