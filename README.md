@@ -9,10 +9,10 @@
 Star 的那一刻顺手写一句「这是什么」，以后再打开这个项目，页面上直接看到自己的笔记。<br/>
 支持 GitHub、Gitee、GitLab（含公司自建）、Gitea / Forgejo / Codeberg，数据只存在**你自己的仓库**里。
 
-[![version](https://img.shields.io/badge/version-0.4.0-7c3aed)](https://github.com/xzghua/stardesk/releases)
 [![license](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
 [![open source](https://img.shields.io/badge/100%25-开源-16a34a)](#-核心特点)
 [![platforms](https://img.shields.io/badge/GitHub%20·%20Gitee%20·%20GitLab%20·%20Gitea-支持-0ea5e9)](#-多平台)
+[![download](https://img.shields.io/github/v/release/xzghua/stardesk?label=下载&color=7c3aed)](https://github.com/xzghua/stardesk/releases/latest)
 [![Chrome](https://img.shields.io/badge/Chrome%20%2F%20Edge-MV3-0ea5e9)](#-安装)
 [![MCP](https://img.shields.io/badge/AI-MCP%20ready-10b981)](mcp/README.md)
 
@@ -160,7 +160,7 @@ GitHub、Gitee、GitLab（gitlab.com 与公司自建）、Gitea / Forgejo / Code
 
 通过 [MCP](mcp/README.md)，本机的 AI 编程工具（Claude Code、Codex CLI、Cursor、Gemini CLI、Windsurf、VS Code……）可以读写你的收藏：读 README、补写描述、归类、打标签。
 
-**最省事的方式**：在设置页选择你用的 AI 工具，复制「一键配置」和「一键整理」两段提示词发给它，剩下的它自己完成。然后还可以直接问「我 Star 过哪些做限流的 Go 库？」。
+**最省事的方式**：在设置页选择你用的 AI 工具，复制「一键配置」和「一键整理」两段提示词发给它，剩下的它自己完成；还没装插件的话，用 [安装 · 方式三](#方式三交给-ai-帮你装) 的提示词，一次连插件带 MCP 全部装好。然后还可以直接问「我 Star 过哪些做限流的 Go 库？」。
 
 - **免令牌**：AI 只读写你本机克隆的笔记仓库文件夹，推送用你电脑上已有的 git 登录
 - **不覆盖你写的内容**：AI 写的描述标为「🤖 待确认」，你确认后才算数
@@ -211,20 +211,59 @@ my-github-stars/              ← 你自己的仓库（建议私有；设为公�
 
 ## 📦 安装
 
-> 还没上架应用商店，目前从源码安装。需要 Node.js 20+ 和 pnpm。
+### 方式一：下载安装包（推荐）
+
+1. 到 [Releases](https://github.com/xzghua/stardesk/releases/latest) 下载最新的 **`stardesk-<版本>-chrome.zip`**（Chrome、Edge 通用），解压到一个固定的文件夹（以后别删）
+2. 打开 `chrome://extensions`（Edge：`edge://extensions`），开启右上角「开发者模式」
+3. 点「加载已解压的扩展程序」，选择刚才解压出来的文件夹
+4. 首次安装会自动打开**设置向导**：创建笔记仓库 → 创建令牌 → 导入历史 Star，大约 2 分钟
+
+> 💡 有新版本时，管理页右上角会出现提示。下载新的 zip 解压覆盖原文件夹，再在 `chrome://extensions` 里点插件的刷新按钮 ⟳ 即可，数据不会丢。
+
+### 方式二：从源码构建
+
+需要 Node.js 20+ 和 pnpm：
 
 ```bash
 git clone https://github.com/xzghua/stardesk.git
 cd stardesk
 pnpm install
-pnpm build          # Edge 用 pnpm build:edge
+pnpm build          # 产物在 dist/chrome-mv3；Edge 用 pnpm build:edge；打 zip 包用 pnpm zip
 ```
 
-1. 打开 `chrome://extensions`（Edge：`edge://extensions`），开启右上角「开发者模式」
-2. 点「加载已解压的扩展程序」，选择 `dist/chrome-mv3`
-3. 首次安装会自动打开**设置向导**：创建笔记仓库 → 创建令牌 → 导入历史 Star，大约 2 分钟
+然后同上，「加载已解压的扩展程序」选择 `dist/chrome-mv3`。更新代码重新构建后，同样要在 `chrome://extensions` 里点刷新 ⟳，并刷新已打开的项目页。
 
-> 💡 更新代码重新构建后，要在 `chrome://extensions` 里点插件的刷新按钮 ⟳，并刷新已打开的项目页（管理页会提醒你）。
+### 方式三：交给 AI 帮你装
+
+把下面这段提示词复制给你常用的 AI 编程工具（Claude Code、Codex CLI、Cursor、Gemini CLI、Windsurf、VS Code Copilot……任意一个能执行命令的 agent 都行）。它会帮你构建插件、配置 AI 整理（MCP），只在需要你在浏览器里点一下时停下来。
+
+<details>
+<summary><b>📋 展开复制提示词</b></summary>
+
+```text
+请帮我安装并配置 StarDesk（https://github.com/xzghua/stardesk，一个记录 Star 笔记的浏览器插件 + MCP 服务）。
+全程自动完成，不用逐步问我确认；只有需要我在浏览器里操作、或需要我提供信息时才停下来，说清楚要我做什么。
+
+1. 检查本机是否有 node（版本 ≥ 20）、pnpm、git；缺 pnpm 就执行 `npm i -g pnpm`，缺 node / git 就告诉我怎么装。
+2. 源码目录用 ~/stardesk：不存在就执行 `git clone https://github.com/xzghua/stardesk.git ~/stardesk`，已存在就执行 `git -C ~/stardesk pull`。
+3. 构建浏览器插件：`pnpm -C ~/stardesk install && pnpm -C ~/stardesk build`，确认生成了 ~/stardesk/dist/chrome-mv3/manifest.json。
+4. 告诉我在浏览器里这样做，然后等我回复「好了」：
+   打开 chrome://extensions（Edge 是 edge://extensions）→ 打开右上角「开发者模式」→「加载已解压的扩展程序」→ 选择 ~/stardesk/dist/chrome-mv3（给出绝对路径）；
+   插件会自动打开设置向导，按向导创建笔记仓库和令牌（令牌由我自己填，不要让我把令牌发给你）。
+5. 问我笔记仓库的地址（形如 你的用户名/my-github-stars）。把它克隆到 ~/my-github-stars；已存在就 `git -C ~/my-github-stars pull`。用 git 自带的登录，不需要令牌。
+6. 构建 MCP 服务：`pnpm -C ~/stardesk/mcp install && pnpm -C ~/stardesk/mcp build`，确认生成了 ~/stardesk/mcp/dist/index.js。
+7. 把 MCP 服务注册到你（当前正在运行的这个 AI 工具）自己的 MCP 配置里，保留已有配置，路径都写成绝对路径（不要用 ~ 或 $HOME）：
+   名字 stardesk；命令 node；参数 [<~/stardesk/mcp/dist/index.js 的绝对路径>]；环境变量 STARS_DIR=<~/my-github-stars 的绝对路径>。
+   不确定你的配置文件在哪，就先告诉我你是哪个工具、打算怎么配，再动手。配置后如果需要重启你，告诉我。
+8. 配置生效后调用 stardesk 的 list_categories 确认能用，然后整理我的收藏：
+   循环调用 search_stars(needs_note=true, limit=20) 取一批还没写笔记的项目，直到没有剩余；
+   每个项目调用 get_readme(max_chars=8000)，写 1–2 句中文描述（它是什么、什么场景用，不要营销腔），
+   分类优先复用已有的（没有合适的再新建，用 / 分层，最多两级，如 后端/Go），1–3 个简短标签；
+   每 10 个调用一次 update_notes 提交，不要设置 overwrite（不要覆盖我自己写的内容）。
+9. 全部完成后汇总：装好了什么、整理了多少个项目、新建了哪些分类、哪些项目信息不足被跳过。
+```
+
+</details>
 
 <details>
 <summary><b>GitHub 令牌需要哪些权限</b></summary>
@@ -282,6 +321,7 @@ mcp/                      # MCP 服务（独立 npm 包）
 - [x] MCP：AI 整理，支持免令牌
 - [x] Gitee、GitLab（含自建）、Gitea / Forgejo / Codeberg；每个平台单独选择存储位置
 - [x] Fork 管理：和上游对比、分组、同步上游
+- [x] Release 提供浏览器插件安装包
 - [ ] 上架 Chrome / Edge 应用商店，发布 MCP 到 npm
 - [ ] Firefox 版本
 - [ ] 更多社区主题

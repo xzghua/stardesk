@@ -5,6 +5,8 @@ export default defineConfig({
   srcDir: 'src',
   // 默认的 .output 是隐藏目录，在 macOS 的「加载已解压的扩展程序」对话框里看不到
   outDir: 'dist',
+  // 发布包：dist/stardesk-<版本>-chrome.zip（README 里的下载链接用 GitHub Release 的这个文件名）
+  zip: { artifactTemplate: 'stardesk-{{version}}-{{browser}}.zip' },
   manifest: {
     name: 'StarDesk · GitHub Star 管家',
     short_name: 'StarDesk',

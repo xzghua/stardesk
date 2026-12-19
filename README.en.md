@@ -9,7 +9,7 @@
 Jot down a line the moment you star a repo, and see your note right on the repo page next time.<br/>
 Works with GitHub, Gitee, GitLab (incl. self-hosted) and Gitea / Forgejo / Codeberg. Your data lives only in **your own repo**.
 
-[![version](https://img.shields.io/badge/version-0.4.0-7c3aed)](https://github.com/xzghua/stardesk/releases)
+[![download](https://img.shields.io/github/v/release/xzghua/stardesk?label=download&color=7c3aed)](https://github.com/xzghua/stardesk/releases/latest)
 [![license](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
 [![open source](https://img.shields.io/badge/100%25-open%20source-16a34a)](#-highlights)
 [![platforms](https://img.shields.io/badge/GitHub%20·%20Gitee%20·%20GitLab%20·%20Gitea-supported-0ea5e9)](#-multi-platform)
@@ -149,16 +149,44 @@ Local-first and offline-capable; every sync is a single commit; edits from sever
 
 ## 📦 Install
 
-> Not on the stores yet — install from source. Requires Node.js 20+ and pnpm.
+**Option 1 — download (recommended):** grab **`stardesk-<version>-chrome.zip`** from [Releases](https://github.com/xzghua/stardesk/releases/latest) (works in Chrome and Edge) and unzip it to a folder you'll keep. Open `chrome://extensions` (Edge: `edge://extensions`), enable Developer mode, click "Load unpacked" and pick that folder. A setup wizard opens on first install (about 2 minutes). To update, unzip the new version over the same folder and click reload ⟳ — your data stays.
+
+**Option 2 — build from source** (Node.js 20+ and pnpm):
 
 ```bash
 git clone https://github.com/xzghua/stardesk.git
 cd stardesk
 pnpm install
-pnpm build          # Edge: pnpm build:edge
+pnpm build          # output: dist/chrome-mv3 · Edge: pnpm build:edge · zip: pnpm zip
 ```
 
-Open `chrome://extensions` (Edge: `edge://extensions`), enable Developer mode, click "Load unpacked" and pick `dist/chrome-mv3`. A setup wizard opens on first install (about 2 minutes).
+**Option 3 — let any AI agent do it.** Paste this into any agent that can run commands (Claude Code, Codex CLI, Cursor, Gemini CLI, Windsurf, VS Code Copilot…):
+
+<details>
+<summary><b>📋 Show the prompt</b></summary>
+
+```text
+Please install and set up StarDesk (https://github.com/xzghua/stardesk — a browser extension for notes on starred repos, plus an MCP server).
+Do everything automatically; only stop when I need to do something in the browser or give you information, and tell me exactly what to do.
+
+1. Check that node (>= 20), pnpm and git are installed; install pnpm with `npm i -g pnpm` if missing, tell me how to install node / git if missing.
+2. Use ~/stardesk as the source dir: `git clone https://github.com/xzghua/stardesk.git ~/stardesk` if it doesn't exist, otherwise `git -C ~/stardesk pull`.
+3. Build the extension: `pnpm -C ~/stardesk install && pnpm -C ~/stardesk build`; make sure ~/stardesk/dist/chrome-mv3/manifest.json exists.
+4. Tell me to: open chrome://extensions (Edge: edge://extensions) → enable Developer mode → "Load unpacked" → pick ~/stardesk/dist/chrome-mv3 (give the absolute path);
+   then follow the setup wizard to create a notes repo and a token (I enter the token myself — never ask me to send it to you). Wait until I reply "done".
+5. Ask me for the notes repo (like your-name/my-github-stars) and clone it to ~/my-github-stars (or pull if it exists), using my existing git login — no token needed.
+6. Build the MCP server: `pnpm -C ~/stardesk/mcp install && pnpm -C ~/stardesk/mcp build`; make sure ~/stardesk/mcp/dist/index.js exists.
+7. Register it in your own MCP config (the AI tool you are), keeping existing entries, with absolute paths (no ~ or $HOME):
+   name stardesk; command node; args [<absolute path of ~/stardesk/mcp/dist/index.js>]; env STARS_DIR=<absolute path of ~/my-github-stars>.
+   If unsure where your config lives, tell me your plan first. Tell me if you need to be restarted.
+8. Once it works, call stardesk's list_categories, then organize my stars:
+   loop search_stars(needs_note=true, limit=20) until none are left; for each repo call get_readme(max_chars=8000) and write a 1–2 sentence note
+   (what it is, when to use it — no marketing), reuse existing categories where possible (use / for levels, at most two, e.g. Backend/Go), 1–3 short tags;
+   call update_notes every 10 repos, without overwrite (never overwrite my own notes).
+9. Finish with a summary: what was installed, how many repos were organized, new categories, and repos skipped for lack of info.
+```
+
+</details>
 
 ## 🛠 Development
 
