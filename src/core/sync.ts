@@ -515,23 +515,41 @@ export async function ensureAlarms(): Promise<void> {
  */
 export async function checkExtUpdate(): Promise<ExtUpdate | null> {
   const current = browser.runtime.getManifest().version;
+  const latest = await fetchLatestRelease();
+  // 查询失败（离线、限流）：保留上一次的结果，不要把已有的提示清掉
+  if (!latest) return (await kvGet<ExtUpdate | null>('extUpdate')) ?? null;
+  const info: ExtUpdate | null =
+    compareVersions(latest.tag, current) > 0
+      ? { latest: latest.tag.replace(/^v/i, ''), url: latest.url, notes: latest.notes.slice(0, 2000), publishedAt: latest.publishedAt, checkedAt: new Date().toISOString() }
+      : null;
+  await kvSet('extUpdate', info);
+  await kvSet('extUpdateCheckedAt', new Date().toISOString());
+  return info;
+}
+
+/**
+ * 读取项目最新的 Release。
+ * 先走 API（有 GitHub 令牌时带上：匿名每小时只有 60 次，同一出口 IP 的人共用，很容易用完）；
+ * API 不可用时退回到网页地址 /releases/latest —— 它会跳转到 /releases/tag/<版本>，不占 API 次数（拿不到更新说明）。
+ */
+async function fetchLatestRelease(): Promise<{ tag: string; url: string; notes: string; publishedAt: string | null } | null> {
   try {
+    const token = await getToken().catch(() => '');
     const res = await fetch(`https://api.github.com/repos/${PROJECT.repo}/releases/latest`, {
-      headers: { Accept: 'application/vnd.github+json' },
+      headers: { Accept: 'application/vnd.github+json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       cache: 'no-store',
     });
-    if (!res.ok) {
-      await kvSet('extUpdate', null);
-      return null;
+    if (res.ok) {
+      const r = (await res.json()) as { tag_name: string; html_url: string; body?: string; published_at?: string };
+      return { tag: r.tag_name, url: r.html_url, notes: r.body ?? '', publishedAt: r.published_at ?? null };
     }
-    const r = (await res.json()) as { tag_name: string; html_url: string; body?: string; published_at?: string };
-    const info: ExtUpdate | null =
-      compareVersions(r.tag_name, current) > 0
-        ? { latest: r.tag_name.replace(/^v/i, ''), url: r.html_url, notes: (r.body ?? '').slice(0, 2000), publishedAt: r.published_at ?? null, checkedAt: new Date().toISOString() }
-        : null;
-    await kvSet('extUpdate', info);
-    await kvSet('extUpdateCheckedAt', new Date().toISOString());
-    return info;
+  } catch {
+    /* 走网页兜底 */
+  }
+  try {
+    const res = await fetch(`https://github.com/${PROJECT.repo}/releases/latest`, { cache: 'no-store', redirect: 'follow' });
+    const m = res.url.match(/\/releases\/tag\/([^/?#]+)/);
+    return m ? { tag: decodeURIComponent(m[1]!), url: res.url, notes: '', publishedAt: null } : null;
   } catch {
     return null;
   }

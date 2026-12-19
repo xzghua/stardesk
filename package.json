@@ -1,6 +1,6 @@
 {
   "name": "stardesk",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "type": "module",
   "description": "StarDesk · GitHub Star 管家：Star 时记下为什么收藏，再次打开项目直接看到自己的笔记",
