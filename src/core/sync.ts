@@ -517,14 +517,30 @@ export async function checkExtUpdate(): Promise<ExtUpdate | null> {
   const current = browser.runtime.getManifest().version;
   const latest = await fetchLatestRelease();
   // 查询失败（离线、限流）：保留上一次的结果，不要把已有的提示清掉
-  if (!latest) return (await kvGet<ExtUpdate | null>('extUpdate')) ?? null;
+  if (!latest) {
+    await kvSet('extUpdateError', '网络不通或 GitHub 接口限流');
+    return (await kvGet<ExtUpdate | null>('extUpdate')) ?? null;
+  }
+  await kvSet('extUpdateError', null);
   const info: ExtUpdate | null =
     compareVersions(latest.tag, current) > 0
       ? { latest: latest.tag.replace(/^v/i, ''), url: latest.url, notes: latest.notes.slice(0, 2000), publishedAt: latest.publishedAt, checkedAt: new Date().toISOString() }
       : null;
   await kvSet('extUpdate', info);
   await kvSet('extUpdateCheckedAt', new Date().toISOString());
+  await showUpdateBadge(info);
   return info;
+}
+
+/** 工具栏图标上的小红点：有新版本时显示 NEW */
+export async function showUpdateBadge(info: ExtUpdate | null | undefined): Promise<void> {
+  try {
+    await browser.action.setBadgeText({ text: info ? 'NEW' : '' });
+    if (info) await browser.action.setBadgeBackgroundColor({ color: '#d1242f' });
+    await browser.action.setTitle({ title: info ? `StarDesk 有新版本 v${info.latest}，点击查看` : '打开 StarDesk' });
+  } catch {
+    /* 某些浏览器不支持 */
+  }
 }
 
 /**

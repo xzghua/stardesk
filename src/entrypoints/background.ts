@@ -22,8 +22,10 @@ import {
   importPlatformStars,
   recordRename,
   refreshLive,
+  showUpdateBadge,
   sync,
 } from '@/core/sync';
+import type { ExtUpdate } from '@/core/project';
 
 interface PendingFork {
   source: string;
@@ -62,7 +64,12 @@ export default defineBackground(() => {
     if (alarm.name === LIVE_ALARM) void refreshLive();
     if (alarm.name === UPDATE_ALARM) void checkExtUpdate();
   });
-  browser.runtime.onStartup.addListener(() => void sync());
+  browser.runtime.onStartup.addListener(() => {
+    void sync();
+    void checkExtUpdate();
+  });
+  // 工具栏图标上的「NEW」在浏览器重启后会消失：后台每次启动时按记录恢复
+  void kvGet<ExtUpdate | null>('extUpdate').then((u) => showUpdateBadge(u));
   void ensureAlarms();
 
   // ⑤ 其他平台（Gitee / GitLab / Gitea）的页面脚本：按已配置、已授权的网址动态注册

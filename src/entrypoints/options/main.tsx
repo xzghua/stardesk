@@ -26,6 +26,7 @@ import { ImportPanel } from './ImportPanel';
 import { ForgeAccounts, ForkSection, StoresSection, storeText, useConfig } from './Platforms';
 import { PlatformBadge } from '@/ui/PlatformBadge';
 import { Select } from '@/ui/Select';
+import { UpdateSteps, zipUrl } from '@/ui/UpdateSteps';
 import './options.css';
 
 document.head.append(Object.assign(document.createElement('style'), { textContent: widgetCss }));
@@ -548,6 +549,7 @@ function AboutSection() {
   const current = browser.runtime.getManifest().version;
   const update = useLive(async () => (await db.kv.get('extUpdate'))?.v as ExtUpdate | null | undefined, null as ExtUpdate | null | undefined);
   const checkedAt = useLive(async () => (await db.kv.get('extUpdateCheckedAt'))?.v as string | undefined, undefined as string | undefined);
+  const checkError = useLive(async () => (await db.kv.get('extUpdateError'))?.v as string | null | undefined, null as string | null | undefined);
   const [checking, setChecking] = useState(false);
   const check = async () => {
     setChecking(true);
@@ -571,8 +573,12 @@ function AboutSection() {
                 发布说明 ↗
               </a>
             </>
+          ) : checkError ? (
+            <span class="warn">暂时查不到（{checkError}），稍后再点「检查更新」</span>
+          ) : checkedAt ? (
+            <span class="muted">已是最新（检查于 {new Date(checkedAt).toLocaleString()}）</span>
           ) : (
-            <span class="muted">已是最新{checkedAt ? `（检查于 ${new Date(checkedAt).toLocaleString()}）` : ''}</span>
+            <span class="muted">还没检查过</span>
           )}
         </span>
         <span>项目主页</span>
@@ -580,19 +586,17 @@ function AboutSection() {
           {PROJECT.repo} ↗
         </a>
       </div>
-      {update && (
-        <ol class="wz-list numbered small">
-          <li>
-            在项目目录执行 <code>git pull &amp;&amp; pnpm install &amp;&amp; pnpm build</code>（或下载 Release 里的 zip 解压覆盖）
-          </li>
-          <li>
-            打开 <code>chrome://extensions</code>，在 StarDesk 上点刷新 ⟳，再刷新 GitHub 页面
-          </li>
-        </ol>
-      )}
-      <button class="btn" disabled={checking} onClick={() => void check()}>
-        {checking ? '检查中…' : '检查更新'}
-      </button>
+      {update && <UpdateSteps version={update.latest} />}
+      <div class="row">
+        {update && (
+          <a class="btn primary" href={zipUrl(update.latest)} target="_blank" rel="noopener noreferrer">
+            下载 v{update.latest}
+          </a>
+        )}
+        <button class="btn" disabled={checking} onClick={() => void check()}>
+          {checking ? '检查中…' : '检查更新'}
+        </button>
+      </div>
     </section>
   );
 }

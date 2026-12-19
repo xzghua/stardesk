@@ -20,6 +20,7 @@ import {
   IconSync,
 } from '@/ui/icons';
 import { Select } from '@/ui/Select';
+import { UpdateSteps, openExtensionsPage, zipUrl } from '@/ui/UpdateSteps';
 import { useDashboard } from './context';
 import { LayoutThumb } from './thumbs';
 
@@ -204,16 +205,13 @@ export function UpdateNotice() {
         <div class="menu-pop notice-pop">
           <b>StarDesk v{notice.ext.latest} 已发布</b>
           {notice.ext.notes && <pre class="notice-notes">{notice.ext.notes.replace(/[#*`]/g, '').trim().slice(0, 600)}</pre>}
-          <ol class="notice-steps">
-            <li>在项目目录执行 <code>git pull &amp;&amp; pnpm install &amp;&amp; pnpm build</code>（或下载 Release 里的 zip 解压覆盖）</li>
-            <li>
-              打开 <code>chrome://extensions</code>，在 StarDesk 上点刷新 ⟳
-            </li>
-            <li>刷新已打开的 GitHub 页面</li>
-          </ol>
+          <UpdateSteps version={notice.ext.latest} />
           <div class="row">
-            <a class="btn primary" href={notice.ext.url} target="_blank" rel="noopener noreferrer">
-              查看发布说明 ↗
+            <a class="btn primary" href={zipUrl(notice.ext.latest)} target="_blank" rel="noopener noreferrer">
+              下载新版本
+            </a>
+            <a class="btn" href={notice.ext.url} target="_blank" rel="noopener noreferrer">
+              发布说明 ↗
             </a>
             <button class="btn ghost" onClick={() => (notice.dismiss('ext'), setOpen(null))}>
               这个版本不再提醒
@@ -229,9 +227,12 @@ export function UpdateNotice() {
           </p>
           <ol class="notice-steps">
             <li>
-              打开 <code>chrome://extensions</code>，在 StarDesk 上点刷新 ⟳
+              <a href="#" onClick={(e) => (e.preventDefault(), openExtensionsPage())}>
+                打开扩展管理页
+              </a>
+              ，在 StarDesk 上点刷新 ⟳
             </li>
-            <li>刷新已打开的 GitHub 页面</li>
+            <li>刷新已打开的项目页</li>
           </ol>
           <button class="btn ghost" onClick={() => (notice.dismiss('stale'), setOpen(null))}>
             知道了
