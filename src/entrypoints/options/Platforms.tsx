@@ -475,9 +475,6 @@ export function StoresSection({ cfg }: { cfg: AccountsConfig }) {
   return (
     <section class="st-card glass-panel">
       <h3>🗄 存储位置</h3>
-      <p class="muted small" style="margin:0 0 10px">
-        笔记可以存在任意平台的仓库里，也可以只存本机。每个平台单独选择存到哪里。
-      </p>
       <div class="store-list">
         {cfg.stores.map((s) => {
           const used = platformsOfStore(cfg, s.id);
@@ -647,10 +644,6 @@ export function ForkSection({ cfg }: { cfg: AccountsConfig }) {
   return (
     <section class="st-card glass-panel" id="forks">
       <h3>⑂ Fork 管理 · 私有 Fork 与一键同步（可选）</h3>
-      <p class="muted small" style="margin:0 0 10px">
-        公开的 Fork 直接用上面的 GitHub 令牌就能看，不需要这里。只有想看<b>私有 Fork</b>、或在插件里<b>一键同步上游</b>时才需要单独授权：
-        GitHub 令牌的仓库权限对选中的仓库一视同仁，把主令牌放大到「全部仓库」就等于让它能改你所有仓库，所以分开。
-      </p>
       <div class="radio">
         <label class={write ? '' : 'on'}>
           <input type="radio" checked={!write} onChange={() => setWrite(false)} />

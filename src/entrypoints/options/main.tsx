@@ -729,7 +729,6 @@ function AiSection({ fullRepo }: { fullRepo: string }) {
   return (
     <section class="st-card glass-panel">
       <h3>🤖 AI 整理（MCP）</h3>
-      <p class="muted small">把提示词复制给你常用的 AI 编程工具，它会自动完成配置和整理。AI 写的描述标为「待确认」，不会覆盖你写的内容。</p>
       <div class="ai-opts">
         <span class="src-dir">
           AI 工具
