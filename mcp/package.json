@@ -1,6 +1,6 @@
 {
   "name": "stardesk-mcp",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "description": "StarDesk的 MCP 服务：让本地 AI 助手搜索、整理你的 Star 收藏（描述、分类、标签）。",
   "type": "module",
   "license": "MIT",
