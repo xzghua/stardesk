@@ -1,123 +1,173 @@
 <div align="center">
 
-<img src="docs/images/logo.svg" width="96" alt="StarDesk" />
+<img src="docs/images/logo.svg" width="88" alt="StarDesk" />
 
 # StarDesk
 
-**Your GitHub Stars, remembered — never forget why you starred a repo again**
+**Your stars, remembered — never forget why you starred a repo again**
 
 Jot down a line the moment you star a repo, and see your note right on the repo page next time.<br/>
-Works with **GitHub, Gitee, GitLab (incl. self-hosted) and Gitea / Forgejo / Codeberg**. Nested categories, tags, release alerts, fork management and 8 full-page layouts. Your data lives in **your own notes repo** (private recommended — or public, to share your curated list), and you choose where each platform's notes go.
+Works with GitHub, Gitee, GitLab (incl. self-hosted) and Gitea / Forgejo / Codeberg. Your data lives only in **your own repo**.
 
 [![version](https://img.shields.io/badge/version-0.4.0-7c3aed)](https://github.com/xzghua/stardesk/releases)
 [![license](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
+[![open source](https://img.shields.io/badge/100%25-open%20source-16a34a)](#-highlights)
+[![platforms](https://img.shields.io/badge/GitHub%20·%20Gitee%20·%20GitLab%20·%20Gitea-supported-0ea5e9)](#-multi-platform)
 [![Chrome](https://img.shields.io/badge/Chrome%20%2F%20Edge-MV3-0ea5e9)](#-install)
 [![MCP](https://img.shields.io/badge/AI-MCP%20ready-10b981)](mcp/README.md)
 
 [简体中文](README.md) · English
 
-<img src="docs/images/workbench-dark.jpg" alt="StarDesk dashboard" />
+<img src="docs/images/workbench-light.jpg" width="880" alt="StarDesk dashboard" />
 
 </div>
 
-> The UI is currently in Chinese. English UI is on the roadmap — contributions welcome!
+> The UI is currently in Chinese. An English UI is on the roadmap — contributions welcome!
 
 ## Why
 
-You star hundreds of repos. A few weeks later: *what was this for, and why did I save it?* GitHub stars have no place for a note. StarDesk pops up a small box the moment you star, so you can write down what it is, why you saved it, and where it belongs.
+You star hundreds of repos. A few weeks later: *what was this for, and why did I save it?* Stars have no place for a note. StarDesk pops up a small box the moment you star, so you can write down what it is, why you saved it and where it belongs — and shows it on the repo page, the stars list and the dashboard.
 
-## Features
-
-### On GitHub
+## ✨ Highlights
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/popup.png" alt="Note popup on star" /></td>
-<td width="50%"><img src="docs/images/repo-card.png" alt="Note card on repo page" /></td>
+<td width="50%" valign="top">
+
+### 🔓 100% open source, nothing hidden
+All code for the extension and the MCP server is in this repo (MIT). No analytics, no tracking, no StarDesk server. The extension only talks to the code hosts you configure (plus this repo's Releases to check for updates). Build it yourself and read every line.
+
+</td>
+<td width="50%" valign="top">
+
+### 🔒 Your data stays yours
+Notes live in **your own repo** (private recommended) and in your browser. Tokens never leave your browser. Everyone's data is separate — not even the author can see yours.
+
+</td>
 </tr>
 <tr>
-<td><b>⭐ Note popup when you star</b> — the native star still happens. Description prefilled from the repo; pick nested categories level by level; add tags.</td>
-<td><b>📌 Note card on the repo page</b> — your category, tags, note and star date above "About", plus <code>v3.8.0 → v3.9.1</code> when a new release ships.</td>
+<td valign="top">
+
+### 🔁 One dataset across platforms and devices
+Store GitHub and Gitee notes in the same repo, keep company GitLab notes inside the company network. Install on several machines pointing at the same notes repo and they stay in sync; the AI (MCP) reads and writes the same data.
+
+</td>
+<td valign="top">
+
+### 🌐 GitHub, Gitee, GitLab, Gitea
+Notes on repo pages, a popup when you star, history import — on GitHub, Gitee, GitLab (gitlab.com and self-hosted) and Gitea / Forgejo / Codeberg. Filter by platform in the dashboard.
+
+</td>
 </tr>
 </table>
 
-<img src="docs/images/stars-page.jpg" alt="Enhanced stars page" />
+### ⭐ Enhances the pages you already use
 
-**📋 Enhanced stars page** (`github.com/you?tab=stars`): an overview of your whole collection on top, and your note under every repo, editable inline.
+<table>
+<tr>
+<td width="58%"><img src="docs/images/repo-card.jpg" alt="Note card on repo page" /></td>
+<td width="42%"><img src="docs/images/popup.jpg" alt="Note popup on star" /></td>
+</tr>
+<tr>
+<td valign="top"><b>📌 Note card on the repo page</b> — your category, tags, note and star date above About, plus a hint when a new release is out.</td>
+<td valign="top"><b>⭐ Popup when you star</b> — the native star still happens; pick nested categories, add tags, or just close it.</td>
+</tr>
+</table>
 
-### Dashboard
+<table>
+<tr>
+<td width="52%"><img src="docs/images/stars-page.jpg" alt="Enhanced stars page" /></td>
+<td width="48%" valign="top">
 
-- 🗂 **Nested categories, tags, languages** with a collapsible tree, multi-filter and sorting
-- 👀 **Smart views**: needs a note · AI to review · new release · stale for a year · archived · renamed; save any filter as a smart view
-- 📖 **README drawer**: read READMEs, edit notes, unstar / re-star without leaving the page
-- 🔔 **Release alerts & health**: compares the version at star time with the latest release
-- 🔀 **Rename detection**: notes follow repos that get renamed or transferred; old names stay searchable
-- ⇣ **Import all past stars** (with real starred-at dates) · ⬇ **Export** to Markdown / JSON
+**📋 Enhanced stars list** (`github.com/you?tab=stars`)
+
+- An overview of your whole collection: total, noted, needs a note, new releases, stale, archived
+- Category distribution and top tags — one click to filter in the dashboard
+- Search your own notes / categories / tags
+- Your note under every repo, editable in place
+
+</td>
+</tr>
+</table>
+
+## 🗂 Dashboard
+
+Click the toolbar icon, or type `gs` + space in the address bar to search.
+
+- 🗂 **Nested categories, tags, languages, platforms** with multi-filter and sorting
+- 👀 **Smart views**: needs a note · AI to review · new release · stale for a year · archived · renamed; save any filter
+- ⑂ **Fork management**: switch to "⑂ Fork" at the top — see how far each fork is ahead of / behind upstream, grouped, in the same layout and colors
+- 📖 **README drawer**, 🔔 **release alerts & health**, 🔀 **rename detection**, ⇣ **import all past stars**, ⬇ **export** to Markdown / JSON
 - ⌨ **Keyboard first**: `/` search · `j` `k` move · `o` open · `e` edit · `s` star · `v` switch layout
-- 🔍 Type `gs` + space in the address bar to search your stars
-- 🌐 **Multi-platform**: notes on Gitee / GitLab / Gitea repo pages, star popups, history import, filter by platform
-- ⑂ **Fork management**: see how far each of your forks is ahead of / behind upstream, grouped (own changes · behind · untouched · upstream archived); public forks use your main token, a separate token is only needed for private forks or one-click sync
 
 ### 🎨 8 full-page layouts × 7 color palettes × light/dark
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/tiles-light.jpg" alt="Tiles" /><br/><b>🧩 Tiles</b> — the repo avatar is set into the card's corner</td>
-<td width="50%"><img src="docs/images/inbox-dark.jpg" alt="Inbox" /><br/><b>📥 Inbox</b> — three panes: nav / list / detail</td>
+<td width="50%"><img src="docs/images/notch-light.jpg" alt="Notch" /><br/><b>🔘 Notch</b> — the avatar sits in a notch cut into the card</td>
+<td width="50%"><img src="docs/images/inbox-light.jpg" alt="Inbox" /><br/><b>📥 Inbox</b> — nav / list / detail panes</td>
 </tr>
 <tr>
-<td><img src="docs/images/gallery-light.jpg" alt="Gallery" /><br/><b>🖼 Gallery</b> — masonry with repo preview images</td>
-<td><img src="docs/images/workbench-dark.jpg" alt="Workbench" /><br/><b>🧰 Workbench</b> — sidebar + cards / table</td>
+<td><img src="docs/images/gallery-light.jpg" alt="Gallery" /><br/><b>🖼 Gallery</b> — big cards with repo preview images</td>
+<td><img src="docs/images/board-light.jpg" alt="Board" /><br/><b>🗂 Board</b> — columns by category</td>
+</tr>
+<tr>
+<td><img src="docs/images/timeline-light.jpg" alt="Timeline" /><br/><b>🕰 Timeline</b> — browse by the month you starred</td>
+<td><img src="docs/images/spotlight-light.jpg" alt="Spotlight" /><br/><b>🔦 Spotlight</b> — search-first minimal page</td>
 </tr>
 </table>
 
-Plus 🔘 **Notch** (a round avatar set into a concave card corner), 🔦 **Spotlight** (search-first), 🗂 **Board** (columns per category) and 🕰 **Timeline** (by star month). Each layout is a folder under [`src/themes`](src/themes/README.md) — add your own!
+Plus 🧰 **Workbench** (the screenshot at the top) and 🧩 **Tiles**. Every palette supports light / dark / system, and the popup and note cards on repo pages follow your palette too. Build your own layout from `src/themes/_template` — see the [theme guide](src/themes/README.md).
 
-### 🤖 Let AI organize your stars — no token required
+## 🤖 Let AI organize your stars — no token required
 
-Through [MCP](mcp/README.md), Claude Code, Cursor and other local AI tools can search your stars, read READMEs, write descriptions, categorize and tag:
+Through [MCP](mcp/README.md), local AI coding tools (Claude Code, Codex CLI, Cursor, Gemini CLI, Windsurf, VS Code…) can read READMEs, write notes, categorize and tag. In Settings, pick your tool and copy the two ready-made prompts — the AI does the rest. It works on a local git clone of your notes repo, and AI-written notes are marked "to review" so they never overwrite yours.
 
-```bash
-git clone git@github.com:<you>/my-github-stars.git ~/my-github-stars
-claude mcp add stardesk -e STARS_DIR=$HOME/my-github-stars -- node <path>/mcp/dist/index.js
+## 🌐 Multi-platform
+
+| Platform | Notes on repo page | Star popup | Import stars | As notes repo | Token scopes |
+|---|:-:|:-:|:-:|:-:|---|
+| GitHub | ✓ | ✓ | ✓ | ✓ (1 commit per sync) | Contents read/write (notes repo only) + Starring |
+| Gitee | ✓ | ✓ | ✓ | ✓ (1 commit per file) | `user_info`, `projects` |
+| GitLab (incl. self-hosted) | ✓ | ✓ | ✓ | ✓ (1 commit per sync) | `api` |
+| Gitea / Forgejo / Codeberg | ✓ | ✓ | ✓ | ✓ (1 commit per sync) | user, repository read/write |
+
+You choose where each platform's notes go — e.g. GitHub + Gitee → a private GitHub repo, company GitLab → a repo on that GitLab, Codeberg → this computer only. Host permissions are requested only for the sites you add.
+
+## 🔒 Where your data lives
+
 ```
-
-The AI only touches your local clone and pushes with your existing git credentials. AI-written notes are marked "to review" and never overwrite what you wrote.
-
-## Where your data lives
-
-```
-my-github-stars/            ← your own GitHub repo (private recommended)
-├── README.md               ← auto-generated index by category
+my-github-stars/              ← your own repo (private recommended)
+├── README.md                 ← auto-generated, readable right on the code host
 └── repos/
-    └── gofiber__fiber.json ← one JSON file per repo
+    ├── gofiber__fiber.json   ← one JSON file per GitHub repo
+    ├── gitee/…               ← other platforms in sub-folders
+    └── gitlab@git.company.com/…
 ```
 
-Each platform can store its notes in any notes repo (e.g. GitHub + Gitee → a GitHub repo, company GitLab → a repo on that GitLab) or locally only. No third-party server — the extension only talks to the code hosts you configure; host permissions for Gitee / GitLab / Gitea are requested only when you add them. Local-first and offline-capable; every sync is a single commit; edits from multiple devices and the AI are merged by timestamp. Your token stays in your browser.
+Local-first and offline-capable; every sync is a single commit; edits from several devices and the AI are merged by timestamp; plain JSON you can script or migrate any time.
 
-## Install
+## 📦 Install
 
-> Not in the stores yet — install from source (Node.js 20+, pnpm).
+> Not on the stores yet — install from source. Requires Node.js 20+ and pnpm.
 
 ```bash
-git clone https://github.com/xzghua/stardesk.git && cd stardesk
-pnpm install && pnpm build      # Edge: pnpm build:edge
+git clone https://github.com/xzghua/stardesk.git
+cd stardesk
+pnpm install
+pnpm build          # Edge: pnpm build:edge
 ```
 
-1. Open `chrome://extensions`, enable **Developer mode**
-2. **Load unpacked** → select `dist/chrome-mv3`
-3. The **setup wizard** opens: create a notes repo (private recommended) → create a fine-grained token → import your stars
+Open `chrome://extensions` (Edge: `edge://extensions`), enable Developer mode, click "Load unpacked" and pick `dist/chrome-mv3`. A setup wizard opens on first install (about 2 minutes).
 
-Token permissions: *Repository access* → only your notes repo; *Contents*: Read and write; *Starring* (account): Read and write (optional, for importing / unstarring).
-
-## Development
+## 🛠 Development
 
 ```bash
-pnpm dev · pnpm test · pnpm compile · pnpm zip
+pnpm dev        # browser with the extension, hot reload
+pnpm test       # unit tests
+pnpm compile    # type check
 ```
 
-See the [theme guide](src/themes/README.md) to build a new layout.
-
-## License
+## 📄 License
 
 [MIT](LICENSE)
