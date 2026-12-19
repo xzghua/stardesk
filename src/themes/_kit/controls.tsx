@@ -20,7 +20,7 @@ import {
   IconSync,
 } from '@/ui/icons';
 import { Select } from '@/ui/Select';
-import { UpdateSteps, openExtensionsPage, zipUrl } from '@/ui/UpdateSteps';
+import { UpdateSteps, reloadExtension, zipUrl } from '@/ui/UpdateSteps';
 import { useDashboard } from './context';
 import { LayoutThumb } from './thumbs';
 
@@ -205,13 +205,13 @@ export function UpdateNotice() {
         <div class="menu-pop notice-pop">
           <b>StarDesk v{notice.ext.latest} 已发布</b>
           {notice.ext.notes && <pre class="notice-notes">{notice.ext.notes.replace(/[#*`]/g, '').trim().slice(0, 600)}</pre>}
-          <UpdateSteps version={notice.ext.latest} />
+          <UpdateSteps />
           <div class="row">
-            <a class="btn primary" href={zipUrl(notice.ext.latest)} target="_blank" rel="noopener noreferrer">
-              下载新版本
-            </a>
             <a class="btn" href={notice.ext.url} target="_blank" rel="noopener noreferrer">
               发布说明 ↗
+            </a>
+            <a class="btn ghost" href={zipUrl(notice.ext.latest)} target="_blank" rel="noopener noreferrer" title="不想用命令：下载 zip，解压覆盖原来的插件文件夹，再点「重新加载插件」">
+              手动下载 zip
             </a>
             <button class="btn ghost" onClick={() => (notice.dismiss('ext'), setOpen(null))}>
               这个版本不再提醒
@@ -225,18 +225,15 @@ export function UpdateNotice() {
           <p class="muted small">
             管理页已经是最新代码，但 GitHub 页面上的弹窗、卡片、stars 页面和后台同步还在运行旧版本（Chrome 只在重新加载插件时更新它们）。
           </p>
-          <ol class="notice-steps">
-            <li>
-              <a href="#" onClick={(e) => (e.preventDefault(), openExtensionsPage())}>
-                打开扩展管理页
-              </a>
-              ，在 StarDesk 上点刷新 ⟳
-            </li>
-            <li>刷新已打开的项目页</li>
-          </ol>
-          <button class="btn ghost" onClick={() => (notice.dismiss('stale'), setOpen(null))}>
-            知道了
-          </button>
+          <div class="row" style="margin-top:8px">
+            <button class="btn primary" onClick={() => void reloadExtension('dashboard')}>
+              ⟳ 重新加载插件
+            </button>
+            <button class="btn ghost" onClick={() => (notice.dismiss('stale'), setOpen(null))}>
+              知道了
+            </button>
+          </div>
+          <p class="muted small">重新加载后，再刷新一下已打开的项目页。</p>
         </div>
       )}
     </div>

@@ -68,6 +68,13 @@ export default defineBackground(() => {
     void sync();
     void checkExtUpdate();
   });
+  // 在更新提示里点了「重新加载插件」：重新加载完成后把原来的页面打开
+  void browser.storage.local.get('reopenAfterReload').then((o) => {
+    const page = o.reopenAfterReload as 'dashboard' | 'options' | undefined;
+    if (!page) return;
+    void browser.storage.local.remove('reopenAfterReload');
+    void browser.tabs.create({ url: browser.runtime.getURL(page === 'options' ? '/options.html' : '/dashboard.html') });
+  });
   // 工具栏图标上的「NEW」在浏览器重启后会消失：后台每次启动时按记录恢复
   void kvGet<ExtUpdate | null>('extUpdate').then((u) => showUpdateBadge(u));
   void ensureAlarms();

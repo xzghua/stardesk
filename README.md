@@ -211,14 +211,29 @@ my-github-stars/              ← 你自己的仓库（建议私有；设为公�
 
 ## 📦 安装
 
-### 方式一：下载安装包（推荐）
+### 方式一：一条命令安装（推荐）
 
-1. 到 [Releases](https://github.com/xzghua/stardesk/releases/latest) 下载最新的 **`stardesk-<版本>-chrome.zip`**（Chrome、Edge 通用），解压到一个固定的文件夹（以后别删）
-2. 打开 `chrome://extensions`（Edge：`edge://extensions`），开启右上角「开发者模式」
-3. 点「加载已解压的扩展程序」，选择刚才解压出来的文件夹
-4. 首次安装会自动打开**设置向导**：创建笔记仓库 → 创建令牌 → 导入历史 Star，大约 2 分钟
+**macOS / Linux**（终端）：
 
-> 💡 有新版本时，管理页右上角会出现提示。下载新的 zip 解压覆盖原文件夹，再在 `chrome://extensions` 里点插件的刷新按钮 ⟳ 即可，数据不会丢。
+```bash
+curl -fsSL https://raw.githubusercontent.com/xzghua/stardesk/master/scripts/install.sh | sh
+```
+
+**Windows**（PowerShell）：
+
+```powershell
+irm https://raw.githubusercontent.com/xzghua/stardesk/master/scripts/install.ps1 | iex
+```
+
+命令会下载最新版，解压到 `~/StarDesk`（Windows 是 `%USERPROFILE%\StarDesk`）。然后：
+
+1. 打开 `chrome://extensions`（Edge：`edge://extensions`），开启右上角「开发者模式」
+2. 点「加载已解压的扩展程序」，选择 `~/StarDesk` 文件夹
+3. 首次安装会自动打开**设置向导**：创建笔记仓库 → 创建令牌 → 导入历史 Star，大约 2 分钟
+
+**以后更新**：有新版本时，管理页右上角和工具栏图标会提示。再运行一次同一条命令，然后在提示里点「⟳ 重新加载插件」就好，笔记和设置都不会丢。
+
+> 不想用命令？到 [Releases](https://github.com/xzghua/stardesk/releases/latest) 下载 `stardesk-<版本>-chrome.zip`，解压到一个固定文件夹，同样「加载已解压的扩展程序」；更新时解压覆盖，再点「重新加载插件」。
 
 ### 方式二：从源码构建
 

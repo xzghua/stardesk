@@ -149,7 +149,16 @@ Local-first and offline-capable; every sync is a single commit; edits from sever
 
 ## 📦 Install
 
-**Option 1 — download (recommended):** grab **`stardesk-<version>-chrome.zip`** from [Releases](https://github.com/xzghua/stardesk/releases/latest) (works in Chrome and Edge) and unzip it to a folder you'll keep. Open `chrome://extensions` (Edge: `edge://extensions`), enable Developer mode, click "Load unpacked" and pick that folder. A setup wizard opens on first install (about 2 minutes). To update, unzip the new version over the same folder and click reload ⟳ — your data stays.
+**Option 1 — one command (recommended):**
+
+```bash
+# macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/xzghua/stardesk/master/scripts/install.sh | sh
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/xzghua/stardesk/master/scripts/install.ps1 | iex
+```
+
+It downloads the latest release into `~/StarDesk`. Open `chrome://extensions` (Edge: `edge://extensions`), enable Developer mode, click "Load unpacked" and pick that folder. To update later, run the same command again and click "⟳ Reload extension" in the update notice — your data stays. (Prefer no terminal? Download `stardesk-<version>-chrome.zip` from [Releases](https://github.com/xzghua/stardesk/releases/latest) and unzip it instead.)
 
 **Option 2 — build from source** (Node.js 20+ and pnpm):
 

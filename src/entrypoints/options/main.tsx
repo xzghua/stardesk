@@ -586,11 +586,11 @@ function AboutSection() {
           {PROJECT.repo} ↗
         </a>
       </div>
-      {update && <UpdateSteps version={update.latest} />}
+      {update && <UpdateSteps reopen="options" />}
       <div class="row">
         {update && (
-          <a class="btn primary" href={zipUrl(update.latest)} target="_blank" rel="noopener noreferrer">
-            下载 v{update.latest}
+          <a class="btn ghost" href={zipUrl(update.latest)} target="_blank" rel="noopener noreferrer" title="不想用命令：下载 zip，解压覆盖原来的插件文件夹，再点「重新加载插件」">
+            手动下载 zip
           </a>
         )}
         <button class="btn" disabled={checking} onClick={() => void check()}>
