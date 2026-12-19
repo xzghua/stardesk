@@ -326,7 +326,10 @@ function SettingsView({ settings, onRerun, onChange }: { settings: Settings | nu
     <div class="st">
       <header class="st-head">
         <div class="wz-brand">
-          <span class="logo">★</span>设置
+          <a class="logo logo-link" href="/dashboard.html" title="回到我的收藏">
+            ★
+          </a>
+          设置
         </div>
         <span class="spacer" />
         <button class="btn" onClick={onRerun}>

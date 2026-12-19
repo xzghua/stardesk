@@ -141,3 +141,6 @@ code { font-size: 12px; padding: 1px 4px; border-radius: 4px; background: var(--
 .upd-cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 6px 10px; border-radius: 8px; background: var(--bgColor-muted); border: 1px solid var(--borderColor-default); }
 .upd-cmd .btn { flex: none; height: 30px; }
 .upd-cmd .btn.done { color: var(--fgColor-success); }
+/* 左上角图标可点击：回到收藏 */
+.logo-link { border: 0; padding: 0; cursor: pointer; text-decoration: none; font: inherit; transition: transform .15s, filter .15s; }
+.logo-link:hover { transform: scale(1.08); filter: brightness(1.08); text-decoration: none; }

@@ -26,12 +26,12 @@ import { LayoutThumb } from './thumbs';
 
 /** 左上角：图标 + 项目名，旁边是 Star / Fork 切换。title 仅为兼容旧主题保留，不再显示 */
 export function Brand(_props: { title?: string }) {
-  const { kind } = useDashboard();
+  const { kind, setKind } = useDashboard();
   return (
     <div class="brand">
-      <span class="logo" title={kind === 'forks' ? '我的 Fork' : '我的 Star 收藏'}>
+      <button class="logo logo-link" type="button" title="回到 Star 收藏" onClick={() => setKind('stars')}>
         {kind === 'forks' ? '⑂' : '★'}
-      </span>
+      </button>
       StarDesk
       <KindSwitch />
     </div>
